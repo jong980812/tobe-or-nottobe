@@ -22,7 +22,7 @@ body{margin:0;background:var(--wall);color:var(--ink);font:400 17px/1.55 var(--t
 [hidden]{display:none!important}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 :focus-visible{outline:3px solid var(--focus);outline-offset:3px;border-radius:6px}
-button{font:inherit;color:inherit;cursor:pointer}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 h1,h2,p{margin:0}
 
 .hero{padding:clamp(10px,1.2vw,16px) clamp(20px,5vw,72px) 32px}
@@ -122,7 +122,7 @@ h1,h2,p{margin:0}
   padding:14px 20px 14px 16px;border:2.5px solid var(--ink);border-radius:18px;background:var(--paper);box-shadow:0 5px 0 var(--ink);
   transition:transform .1s,box-shadow .1s,opacity .3s,background .2s}
 .opt:disabled{opacity:.4;cursor:default}
-.opt:not(:disabled):not([aria-disabled]):hover{transform:translateY(-3px);box-shadow:0 8px 0 var(--ink)}
+@media(hover:hover){.opt:not(:disabled):not([aria-disabled]):hover{transform:translateY(-3px);box-shadow:0 8px 0 var(--ink)}}
 .opt:not(:disabled):not([aria-disabled]):active{transform:translateY(4px);box-shadow:0 1px 0 var(--ink)}
 .opts.asking .opt{animation:rise .45s cubic-bezier(.2,1.4,.4,1) both}
 .opts.asking .opt:nth-child(2){animation-delay:.08s}.opts.asking .opt:nth-child(3){animation-delay:.16s}
@@ -152,10 +152,38 @@ h1,h2,p{margin:0}
   .opts{grid-template-columns:1fr}
   .opt{grid-template-columns:auto 92px minmax(0,1fr)}
   .bub{width:29.5%;top:3%}.bub-you{left:2%}.bub-model{right:2%}
+  .bub::after{display:none}
   .bub-meter-top span:last-child{display:none}
   .ph{right:8px;bottom:8px;font-size:11px;padding:5px 7px}
   .chip{left:8px;top:8px;font-size:12px;padding:6px 9px}
   .stage.react .chip{display:none}
+  .opts.done .opt.wrong,.opts.done .opt.right{padding:8.5px 12.5px 8.5px 10.5px}
+}
+/* Tablets: three cards across are too narrow for a row layout, so each card stacks. */
+@media(min-width:761px) and (max-width:1100px){
+  .abox{padding:36px 16px 20px}.opts{gap:14px}
+  .opt{grid-template-columns:auto minmax(0,1fr);gap:10px;padding:12px}
+  .opt-thumb{grid-column:1/-1;grid-row:1;justify-self:center;width:min(100%,190px)}
+  .tb-d{stroke-width:5.6;stroke-dasharray:8.5 6.5}
+  .opt-key{width:38px;height:38px;font-size:18px}
+  .opts.done .opt.wrong,.opts.done .opt.right{padding:10.5px}
+}
+/* Phones */
+@media(max-width:480px){
+  .hero{padding-left:14px;padding-right:14px}
+  .links a{padding:12px 15px}
+  .authors{font-size:clamp(15px,4.4vw,18px)}
+  .bub b .ex{display:none}
+  .tl{gap:6px}.tl-seg{height:30px;font-size:clamp(10.5px,3.1vw,13px)}
+  .panel{margin-top:30px}
+  .qbox{padding:28px 12px 14px}.abox{padding:30px 10px 14px;margin-top:36px}
+  .opts{gap:12px}
+  .opt{grid-template-columns:auto 76px minmax(0,1fr);gap:10px;padding:10px 12px 10px 10px}
+  .opt-key{width:38px;height:38px;font-size:18px}
+  .opt-label{font-size:17px}
+  .tag{font-size:12px;padding:5px 8px}
+  .opts.done .opt.wrong,.opts.done .opt.right{padding:8.5px 10.5px 8.5px 8.5px}
+  .btn{font-size:15px;padding:12px 16px}
 }
 @media(prefers-reduced-motion:reduce){.bub{transition:none}.prompt.pop,.qtag.pop,.opts.asking .opt{animation:none}}
 </style>
@@ -178,9 +206,9 @@ h1,h2,p{margin:0}
 
     <div class="stage" id="stage">
       <span class="chip" id="chip" hidden>What actually happened</span>
-      <div class="bub bub-you" id="bub-you"><b>You expected</b><div class="mini"></div>
+      <div class="bub bub-you" id="bub-you"><b>You<span class="ex"> expected</span></b><div class="mini"></div>
         <div class="bub-meter"><div class="bub-meter-top"><span>Surprise</span><span id="w-you"></span></div><div class="bub-track"><i id="f-you"></i></div></div></div>
-      <div class="bub bub-model" id="bub-model"><b>The model expected</b><div class="mini"></div>
+      <div class="bub bub-model" id="bub-model"><b>The model<span class="ex"> expected</span></b><div class="mini"></div>
         <div class="bub-meter"><div class="bub-meter-top"><span>Surprise</span><span id="w-model"></span></div><div class="bub-track"><i id="f-model"></i></div></div></div>
       <span class="ph">Placeholder clip</span>
     </div>
@@ -344,6 +372,11 @@ function restart(){
   $('#bub-you').classList.remove('on');$('#bub-model').classList.remove('on');
   ['you','model'].forEach(k=>{$('#f-'+k).style.width='0';$('#w-'+k).textContent=''});
 }
+/* Answers sit below the clip. If the clip has scrolled off the top, bring it back. */
+function bringStage(){
+  const top=stage.getBoundingClientRect().top;
+  if(top<0)window.scrollBy({top:top-10,behavior:RM?'auto':'smooth'});
+}
 function pick(c){
   choice=c;loopT=0;qm.style.opacity=0;opts.classList.remove('asking');opts.classList.add('done');phase='bubbles';
   $$('.opt',opts).forEach(b=>{
@@ -380,12 +413,12 @@ function tick(dt){
 }
 
 /* ---------- Wiring ---------- */
-$$('.opt',opts).forEach(b=>b.addEventListener('click',()=>{if(phase==='ask')pick(b.dataset.c)}));
-reveal.addEventListener('click',showActual);
-again.addEventListener('click',restart);
+$$('.opt',opts).forEach(b=>b.addEventListener('click',()=>{if(phase==='ask'){pick(b.dataset.c);bringStage()}}));
+reveal.addEventListener('click',()=>{showActual();bringStage()});
+again.addEventListener('click',()=>{restart();bringStage()});
 document.addEventListener('keydown',e=>{
   if(phase!=='ask'||e.metaKey||e.ctrlKey||e.altKey)return;
-  const c={a:'stay',b:'other',c:'gone'}[e.key.toLowerCase()];if(c)pick(c);
+  const c={a:'stay',b:'other',c:'gone'}[e.key.toLowerCase()];if(c){pick(c);bringStage()}
 });
 NARROW.addEventListener('change',()=>{frame();buildTitle()});
 /* Debug hook for screenshots: #pick-stay/120 or #pick-stay+actual/200 (ticks to fast-forward). */
