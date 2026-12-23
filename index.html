@@ -69,11 +69,6 @@ h1,h2,h3,p{margin:0}
 .exp-you{right:24%}.exp-model{right:2%}
 .exp b{display:block;font-weight:600;margin:1px 2px clamp(3px,.7cqw,6px)}
 .exp .mini{border-radius:5px;overflow:hidden}
-.meter{display:none;margin:clamp(4px,.8cqw,7px) 2px 2px}
-.react .meter{display:block}
-.meter div{display:flex;justify-content:space-between;font-size:.92em}
-.track{display:block;height:5px;border-radius:3px;background:#E3E8EF;overflow:hidden;margin-top:4px}
-.track i{display:block;height:100%;width:0;background:var(--orange)}
 
 /* Timeline: what was seen, then what has to be predicted */
 .tl{display:flex;gap:8px;margin-top:12px;font-size:13px;line-height:1.2;color:var(--muted)}
@@ -107,7 +102,7 @@ h1,h2,h3,p{margin:0}
 .opt-tags{display:block;min-height:1.3em;font-size:13px;line-height:1.3;font-weight:600;color:var(--muted)}
 .done .opt{cursor:default}
 .done .opt:not(.picked):not(.modelpick){opacity:.45}
-.done .modelpick{border-color:var(--ink)}
+.done .picked,.done .modelpick{border-color:var(--ink)}
 .done .wrong{border-color:var(--bad);box-shadow:inset 0 0 0 1px var(--bad)}
 .done .right{border-color:var(--good);box-shadow:inset 0 0 0 1px var(--good)}
 .done .wrong .opt-key,.done .wrong .opt-tags{color:var(--bad)}
@@ -128,7 +123,6 @@ h1,h2,h3,p{margin:0}
   .links{gap:8px}.links a{font-size:15px;padding:12px 13px}
   .quiz{margin-top:26px}
   .exp{width:28.5%}.exp-you{right:32%}
-  .meter div span+span{display:none}
   .react .chip{display:none}
   .ask{min-height:134px}
   .line{font-size:32px}
@@ -189,10 +183,8 @@ h1,h2,h3,p{margin:0}
     <h2 class="line">That is the question.</h2>
     <div class="stage" id="stage">
       <span class="chip" id="chip" hidden>What actually happened</span>
-      <div class="exp exp-you" id="exp-you"><b>You<span class="ex"> expected</span></b><div class="mini"></div>
-        <div class="meter"><div><span>Surprise</span><span id="w-you"></span></div><span class="track"><i id="f-you"></i></span></div></div>
-      <div class="exp exp-model" id="exp-model"><b>The model<span class="ex"> expected</span></b><div class="mini"></div>
-        <div class="meter"><div><span>Surprise</span><span id="w-model"></span></div><span class="track"><i id="f-model"></i></span></div></div>
+      <div class="exp exp-you" id="exp-you"><b>You<span class="ex"> expected</span></b><div class="mini"></div></div>
+      <div class="exp exp-model" id="exp-model"><b>The model<span class="ex"> expected</span></b><div class="mini"></div></div>
       <button class="replay" id="replay" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10a6 6 0 1 0 2-4.5L4 7.3M4 3.3v4h4"/></svg>Replay clip</button>
       <span class="ph">Placeholder clip</span>
     </div>
@@ -202,7 +194,7 @@ h1,h2,h3,p{margin:0}
     </div>
     <div class="ask">
       <div aria-live="polite"><h3 class="prompt wait" id="prompt">Watch the ball.</h3><p class="body" id="body"></p></div>
-      <div class="acts"><button class="btn" id="reveal" hidden>See what happened</button><button class="btn ghost" id="again" hidden>Try again</button></div>
+      <div class="acts"><button class="btn" id="reveal" hidden>See who is right</button><button class="btn ghost" id="again" hidden>Try again</button></div>
     </div>
     <div class="opts" id="opts" role="group" aria-label="Pick what happens next">
       <button class="opt" data-c="stay" disabled><span class="opt-thumb"></span><span class="opt-text"><span class="opt-key">A</span><span><span class="opt-label">It rolls out the other side</span><span class="opt-tags"></span></span></span></button>
@@ -316,18 +308,19 @@ function buildTitle(){
 /* ---------- Copy ---------- */
 const AB='<strong>absence bias</strong>';
 const ASK='The ball is hidden. What happens next?';
-const HINT='Pick an answer. Then see what a video world model expected.';
-/* The verdict is the model's, not physics. Picking C matches the model. */
-const MISS={tag:'Wrong!',cls:'bad',lead:'The video world model picked C.',body:`To the model, a ball it cannot see is a ball that is gone. We call this ${AB}.`};
-const VERDICT={stay:MISS,other:MISS,
-  gone:{tag:'Correct!',cls:'good',lead:'Wait. Are you a video world model?',body:`That is exactly what the model picks. An infant would expect the ball to roll out. We call this ${AB}.`}};
+const HINT='Pick an answer. Then see if a video world model agrees.';
+/* The model is another player, not the judge. A pick only shows both answers;
+   right and wrong come once, from what really happens to the ball. */
+const WHO='A video world model predicts what comes next in a video.';
+const VERDICT={
+  stay:{lead:'You say it rolls out. The model says it is gone.',body:WHO+' Who is right?'},
+  other:{lead:'You say it moves away. The model says it is gone.',body:WHO+' Who is right?'},
+  gone:{lead:'You and the model agree: it is gone.',body:WHO+' Are you both right?'}};
 const ENDING={
-  stay:{tag:'You were right.',cls:'good',lead:'The ball rolled out.'},
-  other:{tag:'Half right.',cls:'',lead:'The ball was still there.'},
-  gone:{tag:'Surprise!',cls:'bad',lead:'The ball came back.'}};
-const BODY_B=`Video world models are more surprised when a hidden object comes back than when it vanishes. That is ${AB}.`;
-/* Placeholder surprise values */
-const YOU_SURPRISE={stay:.08,other:.6,gone:.9},MODEL_SURPRISE=.9,WORD=v=>v<.25?'low':v<.7?'medium':'high';
+  stay:{tag:'You were right.',cls:'good',lead:'The model was wrong.'},
+  other:{tag:'Not quite.',cls:'bad',lead:'It just rolled out. The model was wrong too.'},
+  gone:{tag:'Both wrong!',cls:'bad',lead:'Are you a video world model?'}};
+const BODY_B=`The ball was there all along. Video world models expect a hidden object to be gone. We call this ${AB}.`;
 
 /* ---------- Scenes ---------- */
 const stage=$('#stage'),sc=new Scene(stage,'0 0 1200 600',true),ball=sc.addObj();
@@ -356,7 +349,7 @@ function restart(){
   $$('.opt').forEach(b=>{b.disabled=true;b.classList.remove('picked','modelpick','wrong','right');b.removeAttribute('aria-disabled');$('.opt-tags',b).textContent=''});
   say({lead:'Watch the ball.'},'');prompt.classList.add('wait');again.hidden=reveal.hidden=chip.hidden=replay.hidden=true;
   qm.setAttribute('opacity',0);ball.set(START);sc.raise(0);
-  ['tlo','tlf','f-you','f-model'].forEach(i=>width(i,0));$('#w-you').textContent=$('#w-model').textContent='';
+  ['tlo','tlf'].forEach(i=>width(i,0));
   $$('.exp').forEach(e=>e.classList.remove('on'));
 }
 /* Answers sit below the clip. If the clip has scrolled off the top, bring it back. */
@@ -380,7 +373,7 @@ function pick(c){
   $$('.opt').forEach(b=>{
     const mine=b.dataset.c===c,mod=b.dataset.c==='gone';
     b.classList.toggle('picked',mine);b.classList.toggle('modelpick',mod);
-    b.classList.toggle('wrong',mine&&!mod);b.classList.toggle('right',mine&&mod);b.setAttribute('aria-disabled','true');
+    b.setAttribute('aria-disabled','true');
     $('.opt-tags',b).textContent=mine&&mod?'Yours and the model\'s':mine?'Your answer':mod?'The model\'s answer':'';
   });
   $$('.exp').forEach(e=>e.classList.add('on'));
@@ -402,11 +395,11 @@ function tick(dt){
   loopT=(loopT+dt/3.4)%1;const lu=RM?1:clamp(loopT*1.45);
   you.future(choice,lu);model.future('gone',lu);
   if(phase==='actual'){
-    t+=RM?9:dt;const u=clamp(t/(REST-HIDE)),k=smooth((u-.1)/.5);
-    ball.future('stay',u);width('tlf',u);width('f-you',YOU_SURPRISE[choice]*k);width('f-model',MODEL_SURPRISE*k);
-    if(u>=1){phase='shown';$('#w-you').textContent=WORD(YOU_SURPRISE[choice]);$('#w-model').textContent=WORD(MODEL_SURPRISE);say(ENDING[choice],BODY_B);
-      /* Now the cards follow what really happened, not the model's pick. */
-      const b=$('.picked');b.classList.toggle('right',choice==='stay');b.classList.toggle('wrong',choice==='gone')}
+    t+=RM?9:dt;const u=clamp(t/(REST-HIDE));
+    ball.future('stay',u);width('tlf',u);
+    if(u>=1){phase='shown';say(ENDING[choice],BODY_B);
+      /* Only now is anyone marked right or wrong. */
+      $('.modelpick').classList.add('wrong');$('.picked').classList.add(choice==='stay'?'right':'wrong')}
   }
 }
 
