@@ -7,240 +7,209 @@
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15.5' fill='%23fff'/%3E%3Cpath d='M16 3a13 13 0 0 0 0 26z' fill='%23F4683A'/%3E%3Cpath d='M16 3a13 13 0 0 0 0 26' fill='none' stroke='%2315223B' stroke-width='3'/%3E%3Cpath d='M16 3a13 13 0 0 1 0 26' fill='none' stroke='%2315223B' stroke-width='3' stroke-dasharray='7.4 4.71' stroke-dashoffset='-4.71'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400..900&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400..900&display=swap" rel="stylesheet">
 <style>
-/* Solid orange means "the object is there". A dashed outline means "not there". */
+/* Solid means "the object is there". A dashed outline means "not there". */
 :root{
-  --ink:#15223B; --slate:#4E5F7C; --floor:#C9D6E8; --wall:#FFFFFF; --paper:#FFFFFF;
-  --orange:#F4683A; --muted:#56637C; --shadow:#15223B; --focus:#2B6BE6;
-  --bad:#D7263D; --bad-tint:#FCE7EA; --good:#157F55; --good-tint:#E1F4EA;
-  --display:'Gabarito',ui-rounded,'Avenir Next','Apple SD Gothic Neo',system-ui,sans-serif;
-  --text:'Source Serif 4',Georgia,'Apple SD Gothic Neo',serif;
+  --ink:#15223B; --muted:#56637C; --line:#CBD3DF; --paper:#FFFFFF; --orange:#F4683A; --focus:#2B6BE6;
+  --bad:#C81E36; --good:#157F55;
+  --sans:'Schibsted Grotesk','Helvetica Neue','Apple SD Gothic Neo',Arial,system-ui,sans-serif;
 }
 *{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--wall);color:var(--ink);font:400 17px/1.55 var(--text)}
+html{-webkit-text-size-adjust:100%;overflow-x:hidden}
+body{margin:0;overflow-x:clip;background:var(--paper);color:var(--ink);font:400 17px/1.5 var(--sans)}
 [hidden]{display:none!important}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-:focus-visible{outline:3px solid var(--focus);outline-offset:3px;border-radius:6px}
+:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
 button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-h1,h2,p{margin:0}
+h1,h2,h3,p{margin:0}
 
-.hero{padding:clamp(10px,1.2vw,16px) clamp(20px,5vw,72px) 32px}
-.col{max-width:1320px;margin:0 auto}
+/* Two columns: the paper on the left, the quiz on the right, both in the first screen. */
+.hero{min-height:100vh;min-height:100svh;display:grid;grid-template-columns:minmax(0,.72fr) minmax(0,1fr);align-items:center;
+  gap:clamp(32px,4.5vw,84px);max-width:1680px;margin:0 auto;padding:28px clamp(20px,4vw,64px)}
 
-/* Title. One line, full width. The dashed part is stroked at double width
-   and then filled with the wall colour, so only the outer edge of each
-   letter shows and overlapping contours inside the glyphs stay hidden. */
-.tb{display:block;width:100%;height:auto;overflow:visible}
-.tb text{font:800 100px/1 var(--display);letter-spacing:-1px}
+/* All text is centred, in both columns. */
+.paper,.quiz{text-align:center}
+
+/* Title. The dashed line is stroked at double width and then filled with the
+   page colour, so only the outer edge of each letter shows. */
+.tb{display:block;width:100%;max-width:560px;height:auto;margin:0 auto;overflow:visible}
+.tb text{font:800 100px/1 var(--sans);letter-spacing:-3px}
 .tb-s{fill:var(--ink)}
-.tb-d{font-weight:600;fill:var(--wall);stroke:var(--ink);stroke-width:4.4;stroke-dasharray:7 5.5;stroke-linejoin:round;paint-order:stroke fill;letter-spacing:9px}
+.tb .tb-d{font-weight:700;fill:var(--paper);stroke:var(--ink);stroke-width:4.6;stroke-dasharray:4.6 2.6;stroke-linejoin:round;paint-order:stroke fill;letter-spacing:6px}
+.sub{font-size:clamp(19px,1.75vw,26px);line-height:1.32;margin:26px auto 0;max-width:22em;text-wrap:balance}
+.authors{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 20px;font-weight:600;font-size:18px;margin-top:26px}
+.authors sup{font-size:.8em;line-height:0}
+.affil{color:var(--muted);font-size:16px;margin-top:4px}
+.links{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:28px}
+.links a{font-weight:600;font-size:16px;line-height:1;color:var(--ink);text-decoration:none;padding:13px 18px;border:1.5px dashed var(--ink);border-radius:9px}
 
-.under{position:relative;margin:clamp(8px,1vw,14px) 0 clamp(14px,1.5vw,22px)}
-.under-main{text-align:center}
-.under .links{position:absolute;right:0;bottom:0;flex-wrap:nowrap}
-@media(max-width:1340px){.under .links{position:static;justify-content:center;flex-wrap:wrap;margin-top:10px}}
-.sub{font:700 clamp(21px,2.5vw,35px)/1.2 var(--display);letter-spacing:-.2px}
-.authors{font:600 clamp(18px,1.7vw,24px)/1.3 var(--display);margin-top:8px}
-.authors a{color:inherit;text-decoration:none}
-.authors sup{font-size:.7em}
-.affil{display:block;font:500 clamp(16px,1.4vw,20px)/1.3 var(--display);color:var(--muted);margin-top:2px}
-.links{display:flex;flex-wrap:wrap;gap:8px}
-.links a{font:600 14px/1 var(--display);color:var(--ink);text-decoration:none;padding:10px 15px;border:1.5px dashed var(--ink);border-radius:999px}
+/* Quiz. Its width also follows the window height, so the answers stay in view. */
+.quiz{position:relative;width:100%;max-width:max(520px,calc((100svh - 490px)*2));justify-self:center}
+.quiz::before{content:"";position:absolute;z-index:-1;inset:-9% -12% 22%;filter:blur(56px);opacity:.6;pointer-events:none;
+  background:radial-gradient(closest-side,#FFC9AE,transparent) 100% 0/62% 80% no-repeat,radial-gradient(closest-side,#B4CBF2,transparent) 0 100%/75% 95% no-repeat}
+/* Finishes the line that the title starts */
+.line{font-weight:800;font-size:clamp(30px,3.3vw,52px);line-height:1.1;letter-spacing:-.03em;margin-bottom:clamp(14px,1.4vw,22px)}
+.stage{position:relative;border-radius:14px;overflow:hidden;background:#DCE2EA;container-type:inline-size;box-shadow:0 18px 44px -14px rgba(21,34,59,.38)}
+.scene{display:block;width:100%;height:auto}
+.ph,.chip{position:absolute;left:12px;font-size:12px;line-height:1;font-weight:500;color:var(--ink)}
+.ph{bottom:12px;opacity:.7}
+.chip{top:12px;font-size:13px;font-weight:600;background:var(--ink);color:var(--paper);padding:8px 11px;border-radius:7px}
+.replay{position:absolute;right:12px;top:12px;display:flex;align-items:center;gap:7px;min-height:40px;padding:0 14px 0 11px;border:0;border-radius:9px;
+  background:var(--paper);font-weight:600;font-size:15px;line-height:1;box-shadow:0 6px 18px -6px rgba(21,34,59,.4)}
+.replay svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+@media(hover:hover){.replay:hover{background:var(--ink);color:var(--paper)}}
+.qm{font:700 40px/1 var(--sans);fill:var(--ink)}
 
-/* Stage */
-.stage{position:relative;border:2.5px solid var(--ink);border-radius:20px;overflow:hidden;background:var(--wall);container-type:inline-size}
-.stage svg.scene{display:block;width:100%;height:auto}
-.ph{position:absolute;right:12px;bottom:12px;font:500 12px/1 var(--display);padding:6px 9px;border-radius:999px;
-  border:1.5px dashed var(--ink);background:color-mix(in srgb,var(--paper) 88%,transparent)}
-.chip{position:absolute;left:14px;top:14px;font:600 14px/1 var(--display);background:var(--ink);color:var(--paper);padding:8px 12px;border-radius:999px}
-.qmark{font:800 118px/1 var(--display);fill:var(--floor);stroke:var(--ink);stroke-width:5;stroke-dasharray:7 5.5;stroke-linejoin:round;paint-order:stroke fill}
+/* What each side expected, inset in the clip */
+.exp{position:absolute;top:3.5%;width:20.5%;background:var(--paper);border-radius:9px;padding:clamp(4px,.8cqw,7px);box-shadow:0 6px 18px -6px rgba(21,34,59,.4);
+  opacity:0;transition:opacity .35s;pointer-events:none;text-align:left;font-size:clamp(10.5px,1.75cqw,14px);line-height:1.2}
+.exp.on{opacity:1}
+@container(max-width:560px){.exp .ex{display:none}}
+.exp-you{right:24%}.exp-model{right:2%}
+.exp b{display:block;font-weight:600;margin:1px 2px clamp(3px,.7cqw,6px)}
+.exp .mini{border-radius:5px;overflow:hidden}
+.meter{display:none;margin:clamp(4px,.8cqw,7px) 2px 2px}
+.react .meter{display:block}
+.meter div{display:flex;justify-content:space-between;font-size:.92em}
+.track{display:block;height:5px;border-radius:3px;background:#E3E8EF;overflow:hidden;margin-top:4px}
+.track i{display:block;height:100%;width:0;background:var(--orange)}
 
-/* Thought bubbles on the wall, one on each side of the box */
-.bub{position:absolute;top:4%;width:20%;border:2.5px solid var(--ink);border-radius:clamp(12px,1.6cqw,20px);background:var(--paper);padding:clamp(5px,.65cqw,9px);
-  opacity:0;transform:scale(.86);transition:opacity .25s,transform .35s cubic-bezier(.2,1.5,.4,1);pointer-events:none}
-.bub.on{opacity:1;transform:none}
-.bub-you{left:21%;transform-origin:95% 110%}.bub-model{right:21%;transform-origin:5% 110%}
-.bub b{display:block;font:700 clamp(11px,1.3cqw,17px)/1.2 var(--display);margin:1px 4px clamp(4px,.5cqw,7px)}
-.bub .mini{border:1.5px solid var(--ink);border-radius:clamp(7px,.9cqw,11px);overflow:hidden}
-.bub .mini svg{display:block;width:100%;height:auto}
-.bub::before,.bub::after{content:"";position:absolute;border:2.5px solid var(--ink);background:var(--paper);border-radius:50%}
-.bub::before{width:clamp(9px,1.1cqw,14px);height:clamp(9px,1.1cqw,14px);bottom:clamp(-22px,-1.7cqw,-14px)}
-.bub::after{width:clamp(5px,.65cqw,8px);height:clamp(5px,.65cqw,8px);bottom:clamp(-36px,-2.8cqw,-22px)}
-.bub-you::before{right:7%}.bub-you::after{right:-2%}
-.bub-model::before{left:7%}.bub-model::after{left:-2%}
-.bub-meter{display:none;margin:clamp(4px,.55cqw,8px) 3px 1px}
-.stage.react .bub-meter{display:block}
-.bub-meter-top{display:flex;justify-content:space-between;gap:8px;font:500 clamp(10px,1cqw,13px)/1.2 var(--display);margin-bottom:4px}
-.bub-meter-top span:last-child{color:var(--muted)}
-.bub-track{height:clamp(8px,1cqw,13px);border:2px solid var(--ink);border-radius:999px;background:var(--wall);overflow:hidden}
-.bub-track i{display:block;height:100%;width:0;background:var(--orange);border-radius:999px}
+/* Timeline: what was seen, then what has to be predicted */
+.tl{display:flex;gap:8px;margin-top:12px;font-size:13px;line-height:1.2;color:var(--muted)}
+.tl div{flex:1}
+.tl span{display:block;height:4px;margin-bottom:6px;border-radius:2px;background:var(--line);overflow:hidden}
+.tl div+div span{background:repeating-linear-gradient(90deg,var(--line) 0 8px,transparent 8px 13px)}
+.tl i{display:block;height:100%;width:0;background:var(--ink)}
 
-/* Timeline. It lines up with the scene: the box sits at the boundary.
-   The label sits inside each bar and turns light as the bar fills. */
-.tl{display:flex;gap:8px;margin-top:10px}
-.tl-seg{flex:1;position:relative;height:32px;border:2px solid var(--ink);border-radius:999px;overflow:hidden;background:var(--paper);
-  display:grid;place-items:center;font:600 clamp(13px,1.15vw,16px)/1 var(--display);white-space:nowrap}
-.tl-seg i{position:absolute;inset:0;display:grid;place-items:center;font-style:normal;background:var(--ink);color:var(--paper);clip-path:inset(0 100% 0 0)}
-.tl-fut{border-style:dashed}
-.tl-fut i{background:var(--slate)}
+.ask{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:134px;margin:10px 0}
+.prompt{font-weight:700;font-size:clamp(21px,1.75vw,27px);line-height:1.2;letter-spacing:-.4px;text-wrap:balance}
+.prompt.wait{color:var(--muted)}
+.prompt .bad{color:var(--bad)}.prompt .good{color:var(--good)}
+.body{font-size:16px;line-height:1.42;margin-top:4px;text-wrap:balance;color:#34415A}
+.body strong{color:var(--ink)}
+.acts{display:flex;justify-content:center;gap:8px}
+.acts:not(:has(:not([hidden]))){display:none}
+.btn{font-weight:600;font-size:15px;line-height:1;padding:12px 16px;white-space:nowrap;border:1.5px solid var(--ink);border-radius:9px;background:var(--ink);color:var(--paper)}
+.btn.ghost{background:transparent;color:var(--ink)}
 
-/* Quiz card: label on the top edge, question, then the three answers. */
-.panel{margin-top:34px;text-align:center}
-.qbox{position:relative;border:2.5px solid var(--ink);border-radius:22px;background:var(--paper);padding:38px 24px 22px}
-.abox{position:relative;margin-top:44px;border:2.5px solid var(--ink);border-radius:22px;background:var(--floor);padding:40px 24px 28px}
-.atag{position:absolute;left:50%;top:0;transform:translate(-50%,-55%);font:800 clamp(17px,1.6vw,21px)/1 var(--display);
-  background:var(--paper);color:var(--ink);border:2.5px solid var(--ink);padding:8px 22px;border-radius:999px;white-space:nowrap}
-.qtag{position:absolute;left:50%;top:0;transform:translate(-50%,-55%);font:800 clamp(20px,2vw,26px)/1 var(--display);
-  background:var(--ink);color:var(--paper);padding:10px 26px;border-radius:999px;white-space:nowrap}
-.qtag.wait{background:var(--slate)}
-.qtag.bad{background:var(--bad)}.qtag.good{background:var(--good)}
-.qtag.pop{animation:tagpop .5s cubic-bezier(.2,1.7,.4,1)}
-@keyframes tagpop{from{transform:translate(-50%,-55%) scale(.6)}to{transform:translate(-50%,-55%)}}
-.prompt{font:800 clamp(25px,2.9vw,40px)/1.14 var(--display);letter-spacing:-.4px;text-wrap:balance;min-height:1.14em}
-.prompt .pre{font-weight:500;color:var(--muted)}
-.prompt.say{font-size:clamp(22px,2.5vw,34px)}
-.prompt.wait{color:var(--muted);font-weight:600}
-.prompt.pop{animation:pop .5s cubic-bezier(.2,1.6,.4,1)}
-@keyframes pop{from{transform:scale(.9);opacity:.2}to{transform:none;opacity:1}}
-.follow{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px 22px;margin-top:10px;min-height:48px}
-.body{font-size:clamp(17px,1.4vw,20px);line-height:1.4}
-.body.hint{font:500 clamp(17px,1.5vw,21px)/1.3 var(--display)}
-.ab{font:800 1.12em/1 var(--display);background:var(--ink);color:var(--paper);padding:3px 11px 4px;border-radius:9px;white-space:nowrap}
-.btn{font:600 16px/1 var(--display);padding:12px 18px;white-space:nowrap;border:2px solid var(--ink);border-radius:999px;
-  background:var(--ink);color:var(--paper);box-shadow:0 3px 0 var(--slate);transition:transform .08s,box-shadow .08s}
-.btn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--slate)}
-.btn.ghost{background:var(--paper);color:var(--ink);box-shadow:0 3px 0 var(--ink)}
-.btn.ghost:active{box-shadow:0 1px 0 var(--ink)}
-.textbtn{font:600 15px/1 var(--display);background:none;border:0;padding:6px 0;text-decoration:underline;text-underline-offset:4px}
+.opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.opt{display:flex;flex-direction:column;align-items:stretch;text-align:center;padding:7px;border:1.5px solid var(--line);border-radius:12px;background:var(--paper);transition:border-color .15s,box-shadow .15s,opacity .3s}
+.opt:disabled{opacity:.45;cursor:default}
+@media(hover:hover){.opt:not(:disabled):not([aria-disabled]):hover{border-color:var(--ink);box-shadow:0 8px 20px -10px rgba(21,34,59,.5)}}
+.asking .opt{border-color:var(--ink)}
+.opt-thumb{display:block;border-radius:7px;overflow:hidden}
+.opt-text{display:block;padding:8px 2px 2px;line-height:1.25;text-wrap:balance}
+.opt-key{font-weight:800;font-size:16px;line-height:1.25}
+.opt-key{margin-right:7px}
+.opt-label{font-weight:600;font-size:clamp(15px,1.1vw,16px);line-height:1.25}
+.opt-key{font-size:clamp(15px,1.1vw,16px)}
+.opt-tags{display:block;min-height:1.3em;font-size:13px;line-height:1.3;font-weight:600;color:var(--muted)}
+.done .opt{cursor:default}
+.done .opt:not(.picked):not(.modelpick){opacity:.45}
+.done .modelpick{border-color:var(--ink)}
+.done .wrong{border-color:var(--bad);box-shadow:inset 0 0 0 1px var(--bad)}
+.done .right{border-color:var(--good);box-shadow:inset 0 0 0 1px var(--good)}
+.done .wrong .opt-key,.done .wrong .opt-tags{color:var(--bad)}
+.done .right .opt-key,.done .right .opt-tags{color:var(--good)}
 
-/* Answers. Before a pick they look like buttons to press. After a pick
-   each card says what it is: your wrong answer, your right answer,
-   the model's answer, or neither. */
-.opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
-.opt{position:relative;display:grid;grid-template-columns:auto 128px minmax(0,1fr);align-items:center;gap:16px;text-align:center;
-  padding:14px 20px 14px 16px;border:2.5px solid var(--ink);border-radius:18px;background:var(--paper);box-shadow:0 5px 0 var(--ink);
-  transition:transform .1s,box-shadow .1s,opacity .3s,background .2s}
-.opt:disabled{opacity:.4;cursor:default}
-@media(hover:hover){.opt:not(:disabled):not([aria-disabled]):hover{transform:translateY(-3px);box-shadow:0 8px 0 var(--ink)}}
-.opt:not(:disabled):not([aria-disabled]):active{transform:translateY(4px);box-shadow:0 1px 0 var(--ink)}
-.opts.asking .opt{animation:rise .45s cubic-bezier(.2,1.4,.4,1) both}
-.opts.asking .opt:nth-child(2){animation-delay:.08s}.opts.asking .opt:nth-child(3){animation-delay:.16s}
-@keyframes rise{from{transform:translateY(14px)}to{transform:none}}
-.opt-key{width:44px;height:44px;border-radius:50%;background:var(--ink);color:var(--paper);display:grid;place-items:center;font:800 21px/1 var(--display)}
-.opt-thumb{border:1.5px solid var(--ink);border-radius:10px;overflow:hidden;display:block}
-.opt-thumb svg{display:block;width:100%;height:auto}
-.opt-label{font:700 clamp(18px,1.55vw,22px)/1.16 var(--display);display:block;text-wrap:balance}
-.opt-tags{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:6px}
-.opt-tags:empty{display:none}
-.tag{font:700 13px/1 var(--display);padding:5px 9px;border-radius:999px;white-space:nowrap;background:var(--ink);color:var(--paper)}
-.opts.done .opt{box-shadow:none;cursor:default}
-.opts.done .opt:not(.picked):not(.modelpick){opacity:.38}
-.opts.done .opt.wrong{border:4px solid var(--bad);background:var(--bad-tint);padding:12.5px 18.5px 12.5px 14.5px}
-.opts.done .opt.wrong .opt-key,.opts.done .opt.wrong .tag{background:var(--bad)}
-.opts.done .opt.right{border:4px solid var(--good);background:var(--good-tint);padding:12.5px 18.5px 12.5px 14.5px}
-.opts.done .opt.right .opt-key,.opts.done .opt.right .tag.you{background:var(--good)}
-.opts.done .opt.modelpick:not(.picked){background:var(--ink);color:var(--paper)}
-.opts.done .opt.modelpick:not(.picked) .opt-key,.opts.done .opt.modelpick:not(.picked) .tag{background:var(--paper);color:var(--ink)}
-.opts.done .opt.modelpick:not(.picked) .opt-thumb{border-color:var(--paper)}
-
-@media(max-width:760px){
-  .tb-d{stroke-width:7;stroke-dasharray:10 7.5}
-  .qbox{padding:30px 14px 16px}
-  .abox{padding:34px 14px 18px;margin-top:40px}.opts{gap:14px}
-  .opt{padding:10px 14px 10px 12px;gap:12px}
-  .opts{grid-template-columns:1fr}
-  .opt{grid-template-columns:auto 92px minmax(0,1fr)}
-  .bub{width:29.5%;top:3%}.bub-you{left:2%}.bub-model{right:2%}
-  .bub::after{display:none}
-  .bub-meter-top span:last-child{display:none}
-  .ph{right:8px;bottom:8px;font-size:11px;padding:5px 7px}
-  .chip{left:8px;top:8px;font-size:12px;padding:6px 9px}
-  .stage.react .chip{display:none}
-  .opts.done .opt.wrong,.opts.done .opt.right{padding:8.5px 12.5px 8.5px 10.5px}
+/* One column: the paper first, then the quiz */
+@media(max-width:1020px){
+  .hero{display:block;min-height:0;padding-top:32px;padding-bottom:40px}
+  .tb{max-width:430px}
+  .sub{margin-top:18px}
+  .authors{margin-top:14px}.links{margin-top:18px}
+  .quiz{max-width:760px;margin:34px auto 0}
 }
-/* Tablets: three cards across are too narrow for a row layout, so each card stacks. */
-@media(min-width:761px) and (max-width:1100px){
-  .abox{padding:36px 16px 20px}.opts{gap:14px}
-  .opt{grid-template-columns:auto minmax(0,1fr);gap:10px;padding:12px}
-  .opt-thumb{grid-column:1/-1;grid-row:1;justify-self:center;width:min(100%,190px)}
-  .tb-d{stroke-width:5.6;stroke-dasharray:8.5 6.5}
-  .opt-key{width:38px;height:38px;font-size:18px}
-  .opts.done .opt.wrong,.opts.done .opt.right{padding:10.5px}
+@media(max-width:600px){
+  .hero{padding:24px 14px 32px}
+  .tb{max-width:290px}.tb .tb-d{stroke-width:6;stroke-dasharray:5.6 3.4}
+  .authors{font-size:16px;gap:0 14px}.affil{font-size:15px}
+  .links{gap:8px}.links a{font-size:15px;padding:12px 13px}
+  .quiz{margin-top:26px}
+  .exp{width:28.5%}.exp-you{right:32%}
+  .meter div span+span{display:none}
+  .react .chip{display:none}
+  .ask{min-height:134px}
+  .line{font-size:32px}
+  .opts{grid-template-columns:1fr;gap:10px}
+  .opt{text-align:left;display:grid;grid-template-columns:104px 1fr;align-items:center;gap:8px}
+  .opt-text{padding:4px}.opt-tags{min-height:0}
 }
-/* Phones */
-@media(max-width:480px){
-  .hero{padding-left:14px;padding-right:14px}
-  .links a{padding:12px 15px}
-  .authors{font-size:clamp(15px,4.4vw,18px)}
-  .bub b .ex{display:none}
-  .tl{gap:6px}.tl-seg{height:30px;font-size:clamp(10.5px,3.1vw,13px)}
-  .panel{margin-top:30px}
-  .qbox{padding:28px 12px 14px}.abox{padding:30px 10px 14px;margin-top:36px}
-  .opts{gap:12px}
-  .opt{grid-template-columns:auto 76px minmax(0,1fr);gap:10px;padding:10px 12px 10px 10px}
-  .opt-key{width:38px;height:38px;font-size:18px}
-  .opt-label{font-size:17px}
-  .tag{font-size:12px;padding:5px 8px}
-  .opts.done .opt.wrong,.opts.done .opt.right{padding:8.5px 10.5px 8.5px 8.5px}
-  .btn{font-size:15px;padding:12px 16px}
-}
-@media(prefers-reduced-motion:reduce){.bub{transition:none}.prompt.pop,.qtag.pop,.opts.asking .opt{animation:none}}
+@media(prefers-reduced-motion:reduce){.exp,.opt{transition:none}}
 </style>
 </head>
 <body>
 
+<!-- Shared paint for every scene -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <linearGradient id="g-room" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E9EDF2"/><stop offset=".6" stop-color="#D9DFE8"/><stop offset=".72" stop-color="#C3CBD7"/><stop offset="1" stop-color="#D3DAE3"/></linearGradient>
+  <radialGradient id="g-light" cx=".42" cy=".2" r=".75"><stop offset="0" stop-color="#fff" stop-opacity=".75"/><stop offset=".55" stop-color="#fff" stop-opacity=".12"/><stop offset="1" stop-color="#15223B" stop-opacity=".13"/></radialGradient>
+  <linearGradient id="g-top" x1="0" y1="0" x2="1" y2=".3"><stop offset="0" stop-color="#E2C39B"/><stop offset="1" stop-color="#EFD8B8"/></linearGradient>
+  <linearGradient id="g-side" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#BF976A"/><stop offset="1" stop-color="#9E784F"/></linearGradient>
+  <linearGradient id="g-screen" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#46546D"/><stop offset="1" stop-color="#2B374D"/></linearGradient>
+  <radialGradient id="g-ball" cx=".36" cy=".28" r=".78"><stop offset="0" stop-color="#fff" stop-opacity=".62"/><stop offset=".22" stop-color="#fff" stop-opacity=".14"/><stop offset=".55" stop-color="#5A1400" stop-opacity=".06"/><stop offset="1" stop-color="#4A1000" stop-opacity=".62"/></radialGradient>
+  <filter id="f-soft" x="-50%" y="-150%" width="200%" height="400%"><feGaussianBlur stdDeviation="7"/></filter>
+  <filter id="f-wide" x="-50%" y="-150%" width="200%" height="400%"><feGaussianBlur stdDeviation="14"/></filter>
+  <linearGradient id="g-pot" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#F4F1EC"/><stop offset="1" stop-color="#B9B4AD"/></linearGradient>
+  <linearGradient id="g-leaf" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7FA084"/><stop offset=".5" stop-color="#5F8467"/><stop offset="1" stop-color="#476A52"/></linearGradient>
+  <filter id="f-far" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="1.5"/></filter>
+  <path id="leaf" d="M0 0C-5 -30 -21 -52 -17 -86C-15 -108 -5 -122 0 -130C5 -122 15 -108 17 -86C21 -52 5 -30 0 0Z" fill="url(#g-leaf)"/>
+  <!-- The room behind the action. It never moves, and it leaves the floor on the right clear. -->
+  <g id="room">
+    <g fill="#fff" opacity=".5" filter="url(#f-soft)" transform="translate(600 40) skewX(-14)"><rect width="104" height="120"/><rect x="118" width="104" height="120"/><rect y="134" width="104" height="120"/><rect x="118" y="134" width="104" height="120"/></g>
+    <rect y="388" width="1200" height="15" fill="#EEF1F5"/><rect y="403" width="1200" height="9" fill="#15223B" opacity=".16" filter="url(#f-soft)"/>
+    <g filter="url(#f-far)">
+      <g transform="translate(-40 0)"><rect x="306" y="216" width="212" height="16" fill="#15223B" opacity=".3" filter="url(#f-soft)"/>
+      <rect x="318" y="133" width="17" height="67" fill="#7C8CA6"/><rect x="336" y="126" width="21" height="74" fill="#E8E2D8"/><rect x="358" y="140" width="14" height="60" fill="#C98F6B"/><rect x="373" y="131" width="18" height="69" fill="#55647E"/>
+      <!-- Yorick -->
+      <g transform="translate(446 200)"><path d="M-17 0L-19 -15C-31 -22 -34 -36 -31 -47C-27 -64 -14 -71 1 -71C18 -71 31 -61 32 -44C33 -32 28 -23 19 -16L17 0Q0 3 -17 0Z" fill="url(#g-pot)"/>
+        <g fill="#3A3F4B"><ellipse cx="-13" cy="-33" rx="8.5" ry="9"/><ellipse cx="13" cy="-33" rx="8.5" ry="9"/><path d="M0 -25L-5 -15L5 -15Z"/></g>
+        <path d="M-14 -8H14M-9 -12V-2M-3 -12V-1M3 -12V-1M9 -12V-2" fill="none" stroke="#3A3F4B" stroke-width="1.8"/></g>
+      <rect x="300" y="200" width="200" height="11" rx="1.5" fill="#D9B88F"/><rect x="300" y="208" width="200" height="4" fill="#A98158"/></g>
+      <ellipse cx="1128" cy="462" rx="58" ry="9" fill="#15223B" opacity=".4" filter="url(#f-soft)"/>
+      <g transform="translate(1120 402)"><use href="#leaf" transform="rotate(-58) scale(.8)"/><use href="#leaf" transform="rotate(56) scale(.85)"/><use href="#leaf" transform="rotate(-33)"/><use href="#leaf" transform="rotate(30) scale(1.05)"/><use href="#leaf" transform="rotate(-9) scale(1.18)"/><use href="#leaf" transform="rotate(11) scale(.95)"/></g>
+      <path d="M1086 396L1154 396L1146 460Q1120 466 1094 460Z" fill="url(#g-pot)"/><ellipse cx="1120" cy="396" rx="34" ry="5" fill="#6B5A4B"/>
+    </g>
+  </g>
+  <clipPath id="c-ball"><circle r="36"/></clipPath>
+  <clipPath id="c-slot"><rect x="-200" y="0" width="1600" height="548"/></clipPath>
+</defs></svg>
+
 <main class="hero">
-  <div class="col">
-    <h1><span class="sr">To be or not to be?</span>
-      <svg class="tb" aria-hidden="true" viewBox="0 0 900 80" data-t='[["To be ","s"],["or ","s"],["not to be?","d"]]'></svg></h1>
+  <header class="paper">
+    <h1><span class="sr">To be or not to be?</span><svg class="tb" aria-hidden="true" viewBox="0 0 520 190"></svg></h1>
+    <p class="sub">Diagnosing and mitigating absence bias in video world models</p>
+    <p class="authors"><span>Jongseo Lee<sup>*</sup></span><span>Hyuntak Lee<sup>*</sup></span><span>Jinwoo Choi<sup>†</sup></span></p>
+    <p class="affil">Kyung Hee University</p>
+    <nav class="links" aria-label="Paper links (placeholders)"><a href="#" data-soon>Paper</a><a href="#" data-soon>arXiv</a><a href="#" data-soon>Code</a><a href="#" data-soon>ToBeBench</a></nav>
+  </header>
 
-    <div class="under">
-      <div class="under-main">
-        <p class="sub">Diagnosing and mitigating absence bias in video world models</p>
-        <p class="authors">Jongseo Lee<sup>*</sup>, Hyuntak Lee<sup>*</sup>, Jinwoo Choi<sup>†</sup></p>
-        <p class="affil">Kyung Hee University</p>
-      </div>
-      <nav class="links" aria-label="Paper links (placeholders)"><a href="#" data-soon>Paper</a><a href="#" data-soon>arXiv</a><a href="#" data-soon>Code</a><a href="#" data-soon>ToBeBench</a></nav>
-    </div>
-
+  <section class="quiz" aria-label="What happens next?">
+    <h2 class="line">That is the question.</h2>
     <div class="stage" id="stage">
       <span class="chip" id="chip" hidden>What actually happened</span>
-      <div class="bub bub-you" id="bub-you"><b>You<span class="ex"> expected</span></b><div class="mini"></div>
-        <div class="bub-meter"><div class="bub-meter-top"><span>Surprise</span><span id="w-you"></span></div><div class="bub-track"><i id="f-you"></i></div></div></div>
-      <div class="bub bub-model" id="bub-model"><b>The model<span class="ex"> expected</span></b><div class="mini"></div>
-        <div class="bub-meter"><div class="bub-meter-top"><span>Surprise</span><span id="w-model"></span></div><div class="bub-track"><i id="f-model"></i></div></div></div>
+      <div class="exp exp-you" id="exp-you"><b>You<span class="ex"> expected</span></b><div class="mini"></div>
+        <div class="meter"><div><span>Surprise</span><span id="w-you"></span></div><span class="track"><i id="f-you"></i></span></div></div>
+      <div class="exp exp-model" id="exp-model"><b>The model<span class="ex"> expected</span></b><div class="mini"></div>
+        <div class="meter"><div><span>Surprise</span><span id="w-model"></span></div><span class="track"><i id="f-model"></i></span></div></div>
+      <button class="replay" id="replay" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10a6 6 0 1 0 2-4.5L4 7.3M4 3.3v4h4"/></svg>Replay clip</button>
       <span class="ph">Placeholder clip</span>
     </div>
     <div class="tl" aria-hidden="true">
-      <div class="tl-seg tl-obs"><span>What the model watches</span><i id="tlo">What the model watches</i></div>
-      <div class="tl-seg tl-fut"><span>What it has to predict</span><i id="tlf">What it has to predict</i></div>
+      <div><span><i id="tlo"></i></span>What the model watches</div>
+      <div><span><i id="tlf"></i></span>What it has to predict</div>
     </div>
-
-    <div class="panel">
-      <div class="qbox">
-        <span class="qtag wait" id="qtag">Watch</span>
-        <h2 class="prompt wait" id="prompt" aria-live="polite">Watch the ball.</h2>
-        <div class="follow" id="follow">
-          <p class="body" id="body" aria-live="polite"></p>
-          <button class="btn" id="reveal" hidden>See what actually happened</button>
-          <button class="btn ghost" id="again" hidden>Try again</button>
-        </div>
-      </div>
-      <div class="abox">
-        <span class="atag" id="atag">Answers</span>
-        <div class="opts" id="opts" role="group" aria-label="Pick what happens next">
-          <button class="opt" data-c="stay" data-k="A" disabled><span class="opt-key" aria-hidden="true">A</span><span class="opt-thumb" data-thumb="stay"></span>
-            <span><span class="opt-label">It rolls out the other side</span><span class="opt-tags"></span></span></button>
-          <button class="opt" data-c="other" data-k="B" disabled><span class="opt-key" aria-hidden="true">B</span><span class="opt-thumb" data-thumb="other"></span>
-            <span><span class="opt-label">It moves some other way</span><span class="opt-tags"></span></span></button>
-          <button class="opt" data-c="gone" data-k="C" disabled><span class="opt-key" aria-hidden="true">C</span><span class="opt-thumb" data-thumb="gone"></span>
-            <span><span class="opt-label">It is gone</span><span class="opt-tags"></span></span></button>
-        </div>
-      </div>
+    <div class="ask">
+      <div aria-live="polite"><h3 class="prompt wait" id="prompt">Watch the ball.</h3><p class="body" id="body"></p></div>
+      <div class="acts"><button class="btn" id="reveal" hidden>See what happened</button><button class="btn ghost" id="again" hidden>Try again</button></div>
     </div>
-  </div>
+    <div class="opts" id="opts" role="group" aria-label="Pick what happens next">
+      <button class="opt" data-c="stay" disabled><span class="opt-thumb"></span><span class="opt-text"><span class="opt-key">A</span><span><span class="opt-label">It rolls out the other side</span><span class="opt-tags"></span></span></span></button>
+      <button class="opt" data-c="other" disabled><span class="opt-thumb"></span><span class="opt-text"><span class="opt-key">B</span><span><span class="opt-label">It moves some other way</span><span class="opt-tags"></span></span></span></button>
+      <button class="opt" data-c="gone" disabled><span class="opt-thumb"></span><span class="opt-text"><span class="opt-key">C</span><span><span class="opt-label">It is gone</span><span class="opt-tags"></span></span></span></button>
+    </div>
+  </section>
 </main>
 
 <script>
@@ -250,184 +219,215 @@ const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelect
 const NS='http://www.w3.org/2000/svg';
 function S(tag,attrs={},parent){
   const e=document.createElementNS(NS,tag);
-  for(const k in attrs){ if(k==='style') for(const p in attrs.style) e.style[p]=String(attrs.style[p]); else e.setAttribute(k,attrs[k]); }
-  if(parent) parent.appendChild(e); return e;
+  for(const k in attrs)e.setAttribute(k,attrs[k]);
+  if(parent)parent.appendChild(e);return e;
 }
 const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
 const smooth=t=>{t=clamp(t);return t*t*(3-2*t)};
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const NARROW=matchMedia('(max-width:760px)');
+const PHONE=matchMedia('(max-width:600px)');
 document.addEventListener('click',e=>{if(e.target.closest('[data-soon]'))e.preventDefault()});
 
-/* ---------- Placeholder scene: a room, an occluder, an object ----------
+/* ---------- Placeholder scene: a ramp, a ball, a screen that rises ----------
    Swap this for real clips later. The stage needs one context clip and
    three future clips (rolls out, other motion, gone). */
+const FLOOR=520,R=36,BOX=640,BW=190,BH=240,SLOT=548;   // the screen stands in a slot, nearer than the ball
+const START=150,BEND=320,FOOT=480,END=985,SLOPE=.68;   // x of: release, end of straight slope, foot of ramp, rest
+const slope=x=>x<BEND?SLOPE:x<FOOT?SLOPE*(FOOT-x)/(FOOT-BEND):0;
+const surf=x=>x>=FOOT?FLOOR:x>=BEND?FLOOR-SLOPE*(FOOT-x)**2/(2*(FOOT-BEND)):FLOOR-SLOPE*((FOOT-BEND)/2+BEND-x);
+
+/* Roll the ball once under gravity, then slow it to a stop at END.
+   ROLL is a list of [time, contact x, angle]; time is scaled so the ball is
+   behind the screen after HIDE seconds. */
+const HIDE=2.7;
+const ROLL=(()=>{
+  const out=[],top=surf(START),v2=FLOOR-top;let x=START,t=0,a=0;
+  while(x<END-.5){
+    out.push([t,x,a]);
+    const v=Math.sqrt(x<FOOT?surf(x)-top+.6:v2*Math.max(.0004,1-(x-FOOT)/(END-FOOT))),ds=.6;
+    t+=ds/v;a+=ds/R*180/Math.PI;x+=ds/Math.hypot(1,slope(x));
+  }
+  out.push([t,END,a]);
+  const k=HIDE/out.find(p=>p[1]>=BOX)[0];out.forEach(p=>p[0]*=k);return out;
+})();
+const REST=ROLL[ROLL.length-1][0];
+function at(t){
+  let lo=0,hi=ROLL.length-1;if(t<=0)return ROLL[0];if(t>=REST)return ROLL[hi];
+  while(hi-lo>1){const m=(lo+hi)>>1;ROLL[m][0]<=t?lo=m:hi=m}
+  const p=ROLL[lo],q=ROLL[hi],u=(t-p[0])/(q[0]-p[0]);return p.map((v,i)=>v+(q[i]-v)*u);
+}
+
 class Scene{
-  constructor(host,o={}){
-    const d=this.d=Object.assign({W:1000,H:420,floor:270,r:30,boxX:500,boxW:170,boxH:215},o);
-    if(d.oyOff==null)d.oyOff=d.r*.8;if(d.boxOff==null)d.boxOff=d.r*1.9;
-    const ink='var(--ink)';
-    this.oy=d.floor+d.oyOff;
-    const s=this.svg=S('svg',{viewBox:`0 0 ${d.W} ${d.H}`,class:'scene','aria-hidden':'true'},host);
-    S('rect',{width:d.W,height:d.H,style:{fill:'var(--wall)'}},s);
-    S('rect',{y:d.floor,width:d.W,height:d.H-d.floor,style:{fill:'var(--floor)'}},s);
-    S('line',{x1:0,x2:d.W,y1:d.floor,y2:d.floor,style:{stroke:ink,strokeWidth:2.5}},s);
-    this.back=S('g',{},s);this.objs=S('g',{},s);
-    const bottom=d.floor+d.boxOff, g=S('g',{transform:`translate(${d.boxX},0)`},s);
-    S('ellipse',{cx:0,cy:bottom,rx:d.boxW*.6,ry:Math.max(4,d.boxW*.055),style:{fill:'var(--shadow)',opacity:.2}},g);
-    S('rect',{x:-d.boxW/2,y:bottom-d.boxH,width:d.boxW,height:d.boxH,rx:Math.min(9,d.boxW*.08),style:{fill:'var(--slate)',stroke:ink,strokeWidth:2.5}},g);
-    S('rect',{x:-d.boxW/2+d.boxW*.1,y:bottom-d.boxH+d.boxW*.1,width:d.boxW*.12,height:d.boxH-d.boxW*.2,rx:d.boxW*.06,style:{fill:'#fff',opacity:.13}},g);
+  constructor(host,view,ramp){
+    const s=this.svg=S('svg',{viewBox:view,class:'scene','aria-hidden':'true'});host.prepend(s);
+    S('rect',{x:0,width:1200,height:600,fill:'url(#g-room)'},s);S('rect',{x:0,width:1200,height:600,fill:'url(#g-light)'},s);S('use',{href:'#room'},s);
+    if(ramp)this.ramp(s);
+    this.objs=S('g',{},s);
+    const g=S('g',{transform:`translate(${BOX},0)`},s);
+    this.shade=S('ellipse',{cx:14,cy:SLOT+3,rx:BW*.58,ry:11,fill:'#15223B',filter:'url(#f-soft)'},g);
+    S('rect',{x:-BW/2-3,y:SLOT-3,width:BW+6,height:5,rx:2.5,fill:'#5D687B'},g);
+    const c=S('g',{'clip-path':'url(#c-slot)'},g);this.panel=S('g',{},c);
+    S('rect',{x:-BW/2,y:SLOT-BH,width:BW,height:BH,rx:3,fill:'url(#g-screen)'},this.panel);
+    S('rect',{x:-BW/2,y:SLOT-BH,width:BW,height:6,rx:3,fill:'#7585A0'},this.panel);
+    this.raise(1);
   }
+  ramp(s){
+    const pts=[];for(let x=-60;x<=FOOT;x+=10)pts.push([x,surf(x)]);
+    const P=(l)=>l.map(p=>p.map(v=>v.toFixed(1)).join(' ')).join(' L');
+    const near=pts.map(([x,y])=>[x-7,y+20]),far=pts.map(([x,y])=>[x+7,y-20]).reverse();
+    S('path',{d:`M-60 540 L${FOOT} 545 L${FOOT+36} 524 L300 520Z`,fill:'#15223B',opacity:.4,filter:'url(#f-wide)'},s);
+    S('path',{d:`M${P(near)} L-67 540Z`,fill:'url(#g-side)'},s);
+    S('path',{d:`M${P(near)} L${P(far)}Z`,fill:'url(#g-top)'},s);
+    S('path',{d:`M${P(near)}`,fill:'none',stroke:'#F8E9D2','stroke-width':2},s);
+  }
+  raise(u){this.panel.setAttribute('transform',`translate(0,${((1-u)*(BH+4)).toFixed(1)})`);this.shade.setAttribute('opacity',(.42*u).toFixed(2))}
   addObj(){
-    const r=this.d.r,ink='var(--ink)',g=S('g',{},this.objs),solid=S('g',{},g),ghost=S('g',{style:{opacity:0}},g);
-    S('ellipse',{cx:0,cy:r*1.02,rx:r*.85,ry:r*.17,style:{fill:'var(--shadow)',opacity:.18}},solid);
-    S('circle',{r,style:{fill:'var(--orange)',stroke:ink,strokeWidth:2.5}},solid);
-    S('path',{d:`M${-r*.55} ${-r*.2} A${r*.6} ${r*.6} 0 0 1 ${-r*.05} ${-r*.62}`,style:{fill:'none',stroke:'#fff',strokeWidth:Math.max(2,r*.14),strokeLinecap:'round',opacity:.75}},solid);
-    S('circle',{r,style:{fill:'none',stroke:ink,strokeWidth:2.5,strokeDasharray:`${Math.max(4,r*.24)} ${Math.max(4,r*.22)}`,strokeLinecap:'round'}},ghost);
-    const o={set:(x,y=this.oy,a=1,ga=0)=>{g.setAttribute('transform',`translate(${x.toFixed(1)},${y.toFixed(1)})`);solid.style.opacity=a;ghost.style.opacity=ga;}};
-    o.set(-999);return o;
-  }
-  /* One of the three futures at progress u, starting from behind the box. */
-  future(obj,kind,u,run){
-    const d=this.d;
-    if(kind==='stay')obj.set(d.boxX+run*u);
-    else if(kind==='other')obj.set(d.boxX+run*.62*u,this.oy-(this.oy-d.r*1.3)*u);
-    else obj.set(d.boxX+run*u,this.oy,0,1);
+    const g=S('g',{},this.objs),shade=S('ellipse',{rx:R*.86,ry:7,fill:'#15223B',filter:'url(#f-soft)'},g),
+      ball=S('g',{},g),spin=S('g',{'clip-path':'url(#c-ball)'},ball);
+    S('circle',{r:R,fill:'#F4683A'},spin);S('rect',{x:-R,y:-6,width:2*R,height:12,fill:'#FBE3D3'},spin);
+    S('circle',{r:R,fill:'url(#g-ball)'},ball);
+    const ghost=S('circle',{r:R-2,fill:'none',stroke:'#15223B','stroke-width':4,'stroke-dasharray':'11 8.3'},g);
+    const o={
+      /* contact point x on the ground, height above it, spin, opacity, ghost */
+      set(x,lift=0,rot=0,a=1,gh=0){
+        const m=slope(x),n=Math.hypot(1,m),y=surf(x),cx=x+R*m/n,cy=y-R/n-lift;
+        const tr=`translate(${cx.toFixed(1)},${cy.toFixed(1)})`;
+        ball.setAttribute('transform',tr);ghost.setAttribute('transform',tr);spin.setAttribute('transform',`rotate(${rot.toFixed(1)})`);
+        shade.setAttribute('transform',`translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${(Math.atan(m)*57.3).toFixed(1)})`);
+        ball.setAttribute('opacity',a);ghost.setAttribute('opacity',gh);shade.setAttribute('opacity',(a*.55*clamp(1-lift/220)).toFixed(2));
+      },
+      /* one of the three futures at progress u, starting behind the screen */
+      future(kind,u){
+        const p=at(HIDE+(REST-HIDE)*u);
+        if(kind==='stay')o.set(p[1],0,p[2]);
+        else if(kind==='other')o.set(BOX+260*u,165*u,p[2]);
+        else o.set(p[1],0,0,0,1);
+      }};
+    return o;
   }
 }
 function buildTitle(){
-  const svg=$('svg.tb'),parts=JSON.parse(svg.dataset.t),two=NARROW.matches;
-  const lines=two?[parts.slice(0,2),parts.slice(2)]:[parts];
-  svg.textContent='';
-  lines.forEach((ln,i)=>{
-    const tx=S('text',{x:0,y:i*92,'xml:space':'preserve',style:{whiteSpace:'pre'}},svg);
-    ln.forEach(([s,k])=>{S('tspan',{class:k==='d'?'tb-d':'tb-s'},tx).textContent=s;});
-  });
-  try{const b=svg.getBBox();if(b.width>0)svg.setAttribute('viewBox',`${(b.x-1).toFixed(1)} -76 ${(b.width+5).toFixed(1)} ${80+(lines.length-1)*92}`);}catch(e){}
+  const svg=$('.tb'),o={'text-anchor':'middle'};svg.textContent='';
+  S('text',{x:0,y:0,class:'tb-s',...o},svg).textContent='To be or';
+  S('text',{x:0,y:98,class:'tb-d',...o},svg).textContent='not to be?';
+  const b=svg.getBBox();if(b.width>0)svg.setAttribute('viewBox',`${(b.x+3).toFixed(1)} -76 ${(b.width-2).toFixed(1)} 180`);
 }
 
 /* ---------- Copy ---------- */
-const WATCH='Watch the ball.';
-const ASK='<span class="pre">The ball is hidden.</span> What do you think happens next?';
+const AB='<strong>absence bias</strong>';
+const ASK='The ball is hidden. What happens next?';
 const HINT='Pick an answer. Then see what a video world model expected.';
-const AB='<strong class="ab">absence bias</strong>';
 /* The verdict is the model's, not physics. Picking C matches the model. */
-const VERDICT={
-  stay:{tag:'Wrong!',cls:'bad',lead:'The video world model picked C.',
-    body:`To the model, a ball it cannot see is a ball that is gone. We call this ${AB}.`},
-  other:{tag:'Wrong!',cls:'bad',lead:'The video world model picked C.',
-    body:`To the model, a ball it cannot see is a ball that is gone. We call this ${AB}.`},
-  gone:{tag:'Correct!',cls:'good',lead:'Wait. Are you a video world model?',
-    body:`That is exactly what the model picks. An infant would expect the ball to roll out. We call this ${AB}.`}};
+const MISS={tag:'Wrong!',cls:'bad',lead:'The video world model picked C.',body:`To the model, a ball it cannot see is a ball that is gone. We call this ${AB}.`};
+const VERDICT={stay:MISS,other:MISS,
+  gone:{tag:'Correct!',cls:'good',lead:'Wait. Are you a video world model?',body:`That is exactly what the model picks. An infant would expect the ball to roll out. We call this ${AB}.`}};
 const ENDING={
-  stay:{tag:'You were right',cls:'good',lead:'The ball rolled out. You saw it coming. The model did not.'},
-  other:{tag:'Half right',cls:'',lead:'The ball was still there. The model expected no ball at all.'},
-  gone:{tag:'Surprise!',cls:'bad',lead:'The ball came back. You and the model were both surprised.'}};
+  stay:{tag:'You were right.',cls:'good',lead:'The ball rolled out.'},
+  other:{tag:'Half right.',cls:'',lead:'The ball was still there.'},
+  gone:{tag:'Surprise!',cls:'bad',lead:'The ball came back.'}};
 const BODY_B=`Video world models are more surprised when a hidden object comes back than when it vanishes. That is ${AB}.`;
-const YOU_SURPRISE={stay:.08,other:.6,gone:.9}, WORD=v=>v<.25?'low':v<.7?'medium':'high';
+/* Placeholder surprise values */
+const YOU_SURPRISE={stay:.08,other:.6,gone:.9},MODEL_SURPRISE=.9,WORD=v=>v<.25?'low':v<.7?'medium':'high';
 
 /* ---------- Scenes ---------- */
-const G={W:1400,H:440,floor:250,r:30,boxX:700,boxW:200,boxH:250,oyOff:18,boxOff:135};
-const stage=$('#stage'),sc=new Scene(stage,G);
-stage.insertBefore(sc.svg,stage.firstChild);
-const ball=sc.addObj();
-const qm=S('text',{class:'qmark','text-anchor':'middle',y:sc.oy+42,style:{opacity:0}},sc.back);qm.textContent='?';
-const MINI={W:300,H:132,floor:78,r:11,boxX:96,boxW:60,boxH:80,oyOff:7,boxOff:44};
-const bubYou=new Scene($('#bub-you .mini'),MINI),bubYouBall=bubYou.addObj();
-const bubModel=new Scene($('#bub-model .mini'),MINI),bubModelBall=bubModel.addObj();
-$$('[data-thumb]').forEach(el=>{
-  const m=new Scene(el,{W:260,H:160,floor:94,r:12,boxX:112,boxW:64,boxH:94,oyOff:8,boxOff:52}),k=el.dataset.thumb;
-  if(k==='stay'){m.addObj().set(166,m.oy,.3);m.addObj().set(198);}
-  if(k==='other'){m.addObj().set(160,60,.3);m.addObj().set(192,30);}
-  if(k==='gone'){m.addObj().set(198,m.oy,0,1);}
+const stage=$('#stage'),sc=new Scene(stage,'0 0 1200 600',true),ball=sc.addObj();
+const qm=S('g',{transform:`translate(${END},${FLOOR-R})`},sc.objs);
+S('circle',{r:R-1,fill:'none',stroke:'#15223B','stroke-width':3,'stroke-dasharray':'9 6.7'},qm);
+S('text',{class:'qm','text-anchor':'middle',y:14},qm).textContent='?';
+const CROP='510 270 570 300';
+const you=new Scene($('#exp-you .mini'),CROP).addObj(),model=new Scene($('#exp-model .mini'),CROP).addObj();
+$$('.opt').forEach(b=>{
+  const m=new Scene($('.opt-thumb',b),CROP),k=b.dataset.c;
+  if(k==='stay'){m.addObj().set(815,0,-60,.3);m.addObj().set(925)}
+  if(k==='other'){m.addObj().set(800,95,-60,.3);m.addObj().set(895,170,-25)}
+  if(k==='gone')m.addObj().set(925,0,0,0,1);
 });
-/* Narrow screens crop the sides of the room so the stage keeps a usable height. */
-let X0=-40,RUN=430;
-/* The ball speeds up slightly. x = X0 + D*(time/T)^P, and the same curve continues after the box. */
-const T=2.6,P=1.45;
-const futureTime=()=>T*(Math.pow(1+RUN/(G.boxX-X0),1/P)-1);
-const rollOut=u=>{const D=G.boxX-X0;return clamp((D*Math.pow(1+u*futureTime()/T,P)-D)/RUN)};
-function frame(){
-  const n=NARROW.matches;
-  sc.svg.setAttribute('viewBox',n?'420 0 560 440':'0 0 1400 440');
-  X0=n?390:-40;RUN=n?190:430;qm.setAttribute('x',G.boxX+RUN);
-  if(phase==='idle'||phase==='context')return;
-  if(phase==='actual'||phase==='shown')sc.future(ball,'stay',rollOut(clamp(t)),RUN);
-}
+/* Phones crop the sides of the room so the ball stays a readable size. */
+const crop=()=>sc.svg.setAttribute('viewBox',PHONE.matches?'100 60 960 540':'0 0 1200 600');
 
 /* ---------- State ---------- */
 let phase='idle',t=0,loopT=0,choice=null,auto=null,autoReveal=false;
-const fill=(id,u)=>{$('#'+id).style.clipPath=`inset(0 ${((1-u)*100).toFixed(1)}% 0 0)`};
-const TAG={wait:'Watch',ask:'Question'};
-function say(html,kind,tag,cls){
-  const q=$('#qtag');q.textContent=tag||TAG[kind];q.className='qtag '+(kind==='wait'?'wait':cls||'');
-  prompt.innerHTML=html;prompt.className='prompt '+kind;
-  if(kind!=='wait'){void prompt.offsetWidth;prompt.classList.add('pop');q.classList.add('pop')}
-}
-const opts=$('#opts'),prompt=$('#prompt'),body=$('#body'),again=$('#again'),reveal=$('#reveal'),chip=$('#chip');
+const HOLD=.5;   // the ball rests on the ramp for a moment before it rolls
+const opts=$('#opts'),prompt=$('#prompt'),body=$('#body'),again=$('#again'),reveal=$('#reveal'),replay=$('#replay'),chip=$('#chip');
+const width=(id,u)=>{$('#'+id).style.width=(u*100).toFixed(1)+'%'};
+const say=(o,b)=>{prompt.className='prompt';prompt.innerHTML=(o.tag?`<span class="${o.cls}">${o.tag}</span> `:'')+o.lead;body.innerHTML=b};
 function restart(){
   phase='context';t=0;loopT=0;choice=null;opts.classList.remove('done','asking');stage.classList.remove('react');
-  $$('.opt',opts).forEach(b=>{b.disabled=true;b.classList.remove('picked','modelpick','wrong','right');b.removeAttribute('aria-disabled');$('.opt-tags',b).innerHTML='';$('.opt-key',b).textContent=b.dataset.k});
-  $('#atag').textContent='Answers';say(WATCH,'wait');body.innerHTML='';body.classList.remove('hint');again.hidden=true;reveal.hidden=true;chip.hidden=true;qm.style.opacity=0;ball.set(X0);
-  fill('tlo',0);fill('tlf',0);
-  $('#bub-you').classList.remove('on');$('#bub-model').classList.remove('on');
-  ['you','model'].forEach(k=>{$('#f-'+k).style.width='0';$('#w-'+k).textContent=''});
+  $$('.opt').forEach(b=>{b.disabled=true;b.classList.remove('picked','modelpick','wrong','right');b.removeAttribute('aria-disabled');$('.opt-tags',b).textContent=''});
+  say({lead:'Watch the ball.'},'');prompt.classList.add('wait');again.hidden=reveal.hidden=chip.hidden=replay.hidden=true;
+  qm.setAttribute('opacity',0);ball.set(START);sc.raise(0);
+  ['tlo','tlf','f-you','f-model'].forEach(i=>width(i,0));$('#w-you').textContent=$('#w-model').textContent='';
+  $$('.exp').forEach(e=>e.classList.remove('on'));
 }
 /* Answers sit below the clip. If the clip has scrolled off the top, bring it back. */
 function bringStage(){
   const top=stage.getBoundingClientRect().top;
   if(top<0)window.scrollBy({top:top-10,behavior:RM?'auto':'smooth'});
 }
+/* Play the question clip again. The question stays up and can be answered at any time. */
+function replayClip(){
+  phase='replay';t=0;qm.setAttribute('opacity',0);ball.set(START);sc.raise(0);width('tlo',0);
+}
+function ask(){
+  const first=phase==='context';phase='ask';qm.setAttribute('opacity',.75);if(!first)return;
+  replay.hidden=false;say({lead:ASK},HINT);opts.classList.add('asking');
+  $$('.opt').forEach(b=>b.disabled=false);
+  if(auto){const a=auto;auto=null;pick(a);if(autoReveal)showActual()}
+}
 function pick(c){
-  choice=c;loopT=0;qm.style.opacity=0;opts.classList.remove('asking');opts.classList.add('done');phase='bubbles';
-  $$('.opt',opts).forEach(b=>{
-    const mine=b.dataset.c===c,model=b.dataset.c==='gone';
-    b.classList.toggle('picked',mine);b.classList.toggle('modelpick',model);
-    b.classList.toggle('wrong',mine&&!model);b.classList.toggle('right',mine&&model);b.setAttribute('aria-disabled','true');
-    if(mine)$('.opt-key',b).textContent=model?'\u2713':'\u2715';
-    $('.opt-tags',b).innerHTML=(mine?'<span class="tag you">Your answer</span>':'')+(model?'<span class="tag">The model\'s answer</span>':'');
+  if(phase==='replay'){const p=at(HIDE);ball.set(p[1],0,p[2]);sc.raise(1);width('tlo',1)}
+  choice=c;loopT=0;phase='compare';replay.hidden=true;qm.setAttribute('opacity',0);opts.classList.remove('asking');opts.classList.add('done');
+  $$('.opt').forEach(b=>{
+    const mine=b.dataset.c===c,mod=b.dataset.c==='gone';
+    b.classList.toggle('picked',mine);b.classList.toggle('modelpick',mod);
+    b.classList.toggle('wrong',mine&&!mod);b.classList.toggle('right',mine&&mod);b.setAttribute('aria-disabled','true');
+    $('.opt-tags',b).textContent=mine&&mod?'Yours and the model\'s':mine?'Your answer':mod?'The model\'s answer':'';
   });
-  $('#bub-you').classList.add('on');$('#bub-model').classList.add('on');
-  $('#atag').textContent='Answers';const v=VERDICT[c];say(v.lead,'say',v.tag,v.cls);body.innerHTML=v.body;body.classList.remove('hint');reveal.hidden=false;again.hidden=false;
+  $$('.exp').forEach(e=>e.classList.add('on'));
+  say(VERDICT[c],VERDICT[c].body);reveal.hidden=again.hidden=false;
 }
 function showActual(){
-  if(phase!=='bubbles')return;
+  if(phase!=='compare')return;
   phase='actual';t=0;reveal.hidden=true;chip.hidden=false;stage.classList.add('react');
-  $('#w-you').textContent=$('#w-model').textContent='';
 }
 function tick(dt){
-  if(phase==='context'){
-    t+=dt/(RM?.01:T);const u=clamp(t);ball.set(X0+(G.boxX-X0)*Math.pow(u,P));fill('tlo',u);
-    if(u>=1){phase='ask';qm.style.opacity=1;$$('.opt',opts).forEach(b=>b.disabled=false);$('#atag').textContent='Pick one';say(ASK,'ask');body.textContent=HINT;body.classList.add('hint');opts.classList.add('asking');if(auto){const a=auto;auto=null;pick(a);if(autoReveal)showActual()}}
+  if(phase==='context'||phase==='replay'){
+    t+=RM?9:dt;const r=t-HOLD,p=at(Math.min(r,HIDE));ball.set(p[1],0,p[2]);
+    sc.raise(smooth((r-.7)/1));width('tlo',clamp(t/(HIDE+HOLD)));
+    if(r>=HIDE)ask();
     return;
   }
   if(phase==='idle'||phase==='ask')return;
-  loopT=(loopT+dt/2.6)%1;const lu=RM?1:Math.pow(clamp(loopT*1.3),1.3);
-  bubYou.future(bubYouBall,choice,lu,180);bubModel.future(bubModelBall,'gone',lu,180);
+  /* Both expectations loop in the insets, with a pause at the end */
+  loopT=(loopT+dt/3.4)%1;const lu=RM?1:clamp(loopT*1.45);
+  you.future(choice,lu);model.future('gone',lu);
   if(phase==='actual'){
-    t+=dt/(RM?.01:futureTime());const u=clamp(t),k=smooth((u-.15)/.6);
-    sc.future(ball,'stay',rollOut(u),RUN);fill('tlf',u);
-    $('#f-you').style.width=(YOU_SURPRISE[choice]*k*100)+'%';$('#f-model').style.width=(.9*k*100)+'%';
-    if(u>=1){phase='shown';$('#w-you').textContent=WORD(YOU_SURPRISE[choice]);$('#w-model').textContent='high';
-      const e=ENDING[choice];say(e.lead,'say',e.tag,e.cls);body.innerHTML=BODY_B;}
+    t+=RM?9:dt;const u=clamp(t/(REST-HIDE)),k=smooth((u-.1)/.5);
+    ball.future('stay',u);width('tlf',u);width('f-you',YOU_SURPRISE[choice]*k);width('f-model',MODEL_SURPRISE*k);
+    if(u>=1){phase='shown';$('#w-you').textContent=WORD(YOU_SURPRISE[choice]);$('#w-model').textContent=WORD(MODEL_SURPRISE);say(ENDING[choice],BODY_B);
+      /* Now the cards follow what really happened, not the model's pick. */
+      const b=$('.picked');b.classList.toggle('right',choice==='stay');b.classList.toggle('wrong',choice==='gone')}
   }
 }
 
 /* ---------- Wiring ---------- */
-$$('.opt',opts).forEach(b=>b.addEventListener('click',()=>{if(phase==='ask'){pick(b.dataset.c);bringStage()}}));
+const canPick=()=>phase==='ask'||phase==='replay';
+replay.addEventListener('click',replayClip);
+$$('.opt').forEach(b=>b.addEventListener('click',()=>{if(canPick()){pick(b.dataset.c);bringStage()}}));
 reveal.addEventListener('click',()=>{showActual();bringStage()});
 again.addEventListener('click',()=>{restart();bringStage()});
 document.addEventListener('keydown',e=>{
-  if(phase!=='ask'||e.metaKey||e.ctrlKey||e.altKey)return;
+  if(!canPick()||e.metaKey||e.ctrlKey||e.altKey)return;
   const c={a:'stay',b:'other',c:'gone'}[e.key.toLowerCase()];if(c){pick(c);bringStage()}
 });
-NARROW.addEventListener('change',()=>{frame();buildTitle()});
-/* Debug hook for screenshots: #pick-stay/120 or #pick-stay+actual/200 (ticks to fast-forward). */
+PHONE.addEventListener('change',crop);
+/* Debug hook for screenshots: #x/40, #pick-stay/120 or #pick-stay+actual/300 (ticks of 1/30 s to fast-forward, then freeze). */
 const [st,ff]=location.hash.slice(1).split('/');
 if(st&&st.startsWith('pick-')){const [c,more]=st.slice(5).split('+');auto=c;autoReveal=more==='actual'}
-buildTitle();frame();restart();
+buildTitle();crop();restart();
 for(let i=0;i<(+ff||0);i++)tick(1/30);
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(buildTitle);
+if(ff)return;
 let last=performance.now();
 function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;tick(dt);requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
