@@ -56,8 +56,12 @@ h1,h2,h3,p{margin:0}
 .film{border-radius:14px;overflow:hidden;background:var(--mist)}
 .scene{display:block;width:100%;height:auto}
 .cast{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
-.ctl{position:absolute;left:12px;top:12px;display:flex;align-items:center;gap:7px;min-height:40px;padding:0 14px 0 11px;border:1.5px solid var(--ink);border-radius:9px;
-  background:var(--paper);font-weight:600;font-size:15px;line-height:1}
+/* Under each thought, its half of the title: a solid tag for "to be", a dashed one for "not to be?". */
+.lab{font:800 31px/1 var(--sans);letter-spacing:-.5px;fill:var(--paper)}
+.lab.no{fill:var(--ink)}
+/* Pause sits above the video, at the end of the line, so the two thoughts have the whole wall. */
+.ctl{position:absolute;right:0;bottom:calc(100% + 8px);display:flex;align-items:center;gap:6px;min-height:34px;padding:0 12px 0 9px;border:1.5px solid var(--ink);border-radius:9px;
+  background:var(--paper);font-weight:600;font-size:14px;line-height:1}
 .ctl svg{width:18px;height:18px;fill:currentColor}
 @media(hover:hover){.ctl:hover{background:var(--ink);color:var(--paper)}}
 
@@ -85,7 +89,7 @@ h1,h2,h3,p{margin:0}
   .links{gap:8px}.links a{font-size:15px;padding:12px 13px}
   .demo{margin-top:26px}
   .line{font-size:19px}
-  .ctl{left:10px;top:auto;bottom:10px;min-height:36px;width:36px;padding:0;justify-content:center}   /* off the shelf, onto the ramp */
+  .ctl{bottom:calc(100% + 5px);min-height:32px;width:32px;padding:0;justify-content:center}
   .ctl span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
   .say{min-height:150px}
 }
@@ -96,18 +100,18 @@ h1,h2,h3,p{margin:0}
 
 <!-- Shared by the video and the thought bubble -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
-  <!-- On the wall: a shelf, three books, and Yorick -->
+  <!-- On the wall, between the two thoughts: a short shelf and Yorick -->
   <g id="room" transform="translate(44 16)" fill="#fff" stroke="#15223B" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
-    <rect x="262" y="142" width="22" height="68"/><rect x="284" y="128" width="26" height="82" fill="#15223B"/><rect x="310" y="152" width="20" height="58"/>
-    <g transform="translate(410 210) scale(1.15)" stroke-width="4.35">
+    <g transform="translate(532 210)" stroke-width="4.35">
       <path d="M-17 0L-19 -15C-31 -22 -34 -36 -31 -47C-27 -64 -14 -71 1 -71C18 -71 31 -61 32 -44C33 -32 28 -23 19 -16L17 0Q0 3 -17 0Z"/>
       <g fill="#15223B" stroke="none"><ellipse cx="-13" cy="-33" rx="8.5" ry="9"/><ellipse cx="13" cy="-33" rx="8.5" ry="9"/><path d="M0 -25L-5 -15L5 -15Z"/></g>
       <path d="M-14 -8H14M-9 -12V-2M-3 -12V-1M3 -12V-1M9 -12V-2" fill="none" stroke-width="2"/>
     </g>
-    <path d="M244 212H478" fill="none"/>
+    <path d="M492 212H572" fill="none"/>
   </g>
   <clipPath id="c-ball"><circle r="44"/></clipPath>
-  <clipPath id="c-bub"><rect x="694" y="98" width="298" height="138" rx="14"/></clipPath>
+  <clipPath id="c-bub"><rect x="720" y="98" width="272" height="138" rx="14"/></clipPath>
+  <clipPath id="c-kid"><rect x="198" y="98" width="272" height="138" rx="14"/></clipPath>
 </defs></svg>
 
 <main class="hero">
@@ -119,7 +123,7 @@ h1,h2,h3,p{margin:0}
     <nav class="links" aria-label="Paper links (placeholders)"><a href="#" data-soon>Paper</a><a href="#" data-soon>arXiv</a><a href="#" data-soon>Code</a><a href="#" data-soon>ToBeBench</a></nav>
   </header>
 
-  <section class="demo" aria-label="A robot loses track of a hidden ball">
+  <section class="demo" aria-label="A baby expects a hidden ball to come back. A robot thinks it is gone.">
     <h2 class="line">That is the question.</h2>
     <div class="stage" id="stage">
       <div class="film" id="film"></div>
@@ -229,6 +233,41 @@ function addBot(parent){
     e.forEach(x=>{x.setAttribute('rx',(7.5+3*o.wide).toFixed(1));x.setAttribute('ry',((10+2*o.wide)*o.lid).toFixed(1))});
   };
 }
+/* The baby. It sits in front of the video, at its left edge, and watches the same thing. */
+const KID=242,KHEAD=[KID,FEET-140];
+function addKid(parent){
+  const g=S('g',{transform:`translate(${KID},${FEET})`},parent),skin={fill:PAPER,stroke:INK,'stroke-width':W},arm={...line,'stroke-width':12};
+  const armL=S('path',{d:'M-38 -70L-55 -38',...arm},g),armR=S('path',{d:'M38 -70L55 -38',...arm},g);
+  S('rect',{x:-42,y:-98,width:84,height:92,rx:36,...skin},g);
+  S('path',{d:'M-41 -47Q0 -31 41 -47',...line},g);   // a nappy
+  [-27,27].forEach(cx=>S('ellipse',{cx,cy:-9,rx:17,ry:11,...skin},g));
+  const head=S('g',{},g);
+  [-50,50].forEach(cx=>S('circle',{cx,cy:-134,r:9,...skin},head));
+  S('circle',{cy:-138,r:52,...skin},head);
+  S('path',{d:'M-3 -189C-9 -203 9 -207 10 -197C11 -191 3 -190 3 -195',...line},head);
+  const eyes=S('g',{},head),e=[-19,19].map(cx=>S('ellipse',{cx,cy:-142,rx:6.5,fill:INK},eyes));
+  const mouth=S('path',{...line},head);
+  return o=>{
+    armL.setAttribute('transform',`rotate(${o.arm.toFixed(1)},-38,-70)`);armR.setAttribute('transform',`rotate(${(-o.arm).toFixed(1)},38,-70)`);
+    eyes.setAttribute('transform',`translate(${(o.gx*7).toFixed(1)},${(o.gy*6).toFixed(1)})`);
+    e.forEach(x=>x.setAttribute('ry',(8.5*o.lid).toFixed(1)));
+    const j=o.joy;mouth.setAttribute('d',`M${(-9-7*j).toFixed(1)} ${(-117-2*j).toFixed(1)}Q0 ${(-110+12*j).toFixed(1)} ${(9+7*j).toFixed(1)} ${(-117-2*j).toFixed(1)}`);
+  };
+}
+/* A thought: a bubble with a cropped copy of the video in it, and a mark for right or wrong. */
+function addThought(parent,x,y,dots,clip,mark,fill,d,no,label,cx,w){
+  const g=S('g',{},parent);
+  S('rect',{x:cx-w/2,y:y+178,width:w,height:44,rx:11,...(no?{fill:PAPER,stroke:INK,'stroke-width':3,'stroke-dasharray':'7.2 4.8'}:{fill:INK})},g);
+  S('text',{x:cx,y:y+211,class:no?'lab no':'lab','text-anchor':'middle'},g).textContent=label;
+  dots.forEach(([cx,cy,r])=>S('circle',{cx,cy,r,fill:PAPER,stroke:INK,'stroke-width':W},g));
+  S('rect',{x,y,width:300,height:166,rx:28,fill:PAPER,stroke:INK,'stroke-width':W},g);
+  S('rect',{x:x+14,y:y+14,width:272,height:138,rx:14,fill:'#EEF1F6'},g);
+  const mini=new Scene(S('g',{'clip-path':`url(#${clip})`},g),{x:x+14,y:y+14,width:272,height:138,viewBox:'660 386 301.2 153'});
+  const badge=S('g',{},g);
+  S('circle',{r:23,fill,stroke:PAPER,'stroke-width':4},badge);
+  S('path',{d,fill:'none',stroke:PAPER,'stroke-width':4.5,'stroke-linecap':'round','stroke-linejoin':'round'},badge);
+  return {g,ball:addBall(mini),mark:s=>badge.setAttribute('transform',`translate(${mark}) scale(${s.toFixed(3)})`)};
+}
 function buildTitle(){
   const svg=$('.tb'),o={'text-anchor':'middle'};svg.textContent='';
   S('text',{x:0,y:0,class:'tb-s',...o},svg).textContent='To be or';
@@ -238,64 +277,72 @@ function buildTitle(){
 
 /* ---------- Build ---------- */
 const stage=$('#stage'),sc=new Scene($('#film'),{class:'scene'},true),ball=addBall(sc);
-const cast=S('svg',{class:'cast','aria-hidden':'true'},stage),crew=S('g',{},cast),bot=addBot(crew);
-/* What the robot expects next: the screen, the floor past it, and no ball. */
-const AX=1036,AY=300,bub=S('g',{},crew);
-[[1016,268,11],[1033,290,7]].forEach(([cx,cy,r])=>S('circle',{cx,cy,r,fill:PAPER,stroke:INK,'stroke-width':W},bub));
-S('rect',{x:680,y:84,width:326,height:166,rx:28,fill:PAPER,stroke:INK,'stroke-width':W},bub);
-S('rect',{x:694,y:98,width:298,height:138,rx:14,fill:'#EEF1F6'},bub);
-const mini=new Scene(S('g',{'clip-path':'url(#c-bub)'},bub),{x:694,y:98,width:298,height:138,viewBox:'660 386 330 153'});
-const absent=addBall(mini);
-/* The mark that says the robot was wrong */
-const badge=S('g',{},bub);
-S('circle',{r:23,fill:'#C81E36',stroke:PAPER,'stroke-width':4},badge);
-S('path',{d:'M-8 -8L8 8M8 -8L-8 8',fill:'none',stroke:PAPER,'stroke-width':4.5,'stroke-linecap':'round'},badge);
-/* Phones crop the sides of the video so the ball stays a readable size. The robot steps in with the edge. */
-let shift=0;
+const cast=S('svg',{class:'cast','aria-hidden':'true'},stage),kids=S('g',{},cast),kid=addKid(kids),crew=S('g',{},cast),bot=addBot(crew);
+/* What the baby expects next: the ball rolls out from behind the screen. It is right.
+   The two thoughts hang at the same height, either side of Yorick: to be, and not to be. */
+const KX=245,KY=412,hope=addThought(kids,184,84,[[226,268,11],[234,300,9],[239,329,7.5],[242,355,6],[244,378,5],[245,398,4]],'c-kid','190,90','#1F8A4C','M-10 0L-3 8L10 -7',false,'To be',334,122);
+/* What the robot expects next: the screen, the floor past it, and no ball. It is wrong. */
+const AX=1036,AY=300,doubt=addThought(crew,706,84,[[1016,268,11],[1033,290,7]],'c-bub','1000,90','#C81E36','M-8 -8L8 8M8 -8L-8 8',true,'not to be?',872,198);
+/* Phones crop the sides of the video so the ball stays a readable size. The two watchers step in with the edges. */
+let shift=0,kshift=0;
 function crop(){
-  const v=PHONE.matches?'195 0 960 600':'170 58 1010 540';shift=PHONE.matches?-55:-20;
-  sc.svg.setAttribute('viewBox',v);cast.setAttribute('viewBox',v);crew.setAttribute('transform',`translate(${shift},0)`);
+  const v=PHONE.matches?'195 0 960 600':'170 58 1010 540';shift=PHONE.matches?-55:-20;kshift=PHONE.matches?16:0;
+  sc.svg.setAttribute('viewBox',v);cast.setAttribute('viewBox',v);
+  crew.setAttribute('transform',`translate(${shift},0)`);kids.setAttribute('transform',`translate(${kshift},0)`);
 }
 
-/* ---------- The story, as a function of time. It loops. ---------- */
-const HOLD=.8,THINK=2.3,READ=4.5,FADE=.5;                 // the ball waits on the ramp; the robot thinks; the ending stays up
-const tH=HOLD+HIDE,tB=tH+.3,tO=tH+THINK,                  // hidden, bubble, the ball moves on
-  tR=tO+ROLL.find(p=>p[1]>=BOX+BW/2-10)[0]-HIDE,tE=tO+REST-HIDE,tL=tE+READ;   // the robot sees it again, the ball rests, the loop restarts
-const BLINK=[1.9,tE+1.3,tE+3.1];                           // when the robot blinks
-const LEAD=[['A robot watches a video of a ball.'],['The ball is hidden.','The robot thinks it is gone.'],['The ball was there all along.']];
-const BODY='Video world models make the same mistake. Once an object is hidden, they expect it to be gone. We call this <strong>absence bias</strong>.';
+/* ---------- The story, as a function of time. It plays once. ---------- */
+const HOLD=.8,THINK=3,STAY=1.5;                           // the ball waits on the ramp; the two think; the reactions settle
+const tH=HOLD+HIDE,tB=tH+.3,tC=tB+.5,tO=tH+THINK,          // hidden, the baby's thought, the robot's thought, the ball moves on
+  tR=tO+ROLL.find(p=>p[1]>=BOX+BW/2-10)[0]-HIDE,tE=tO+REST-HIDE,tS=tE+STAY;   // the ball is seen again, the ball rests, the story stops
+const BLINK=[1.9,tE+1.1],KBLINK=[1.2,tB+1.9,tE+.6];   // when the robot blinks, and the baby
+const LEAD=[['A ball rolls behind a screen.'],['Is it still there?'],['Only the robot is surprised.']];
+const BODY='Video world models expect a hidden object to be gone. We call this <strong>absence bias</strong>.';
 const say=$('#say'),lead=$('#lead'),body=$('#body'),ctl=$('#ctl');
 let beat=-1,done=null;
 function render(T){
-  /* Between loops the ball, the thought and the surprise fade out, and the ball fades back in on the ramp. */
-  const live=smooth(T/.4)*smooth((tL-T)/FADE);
+  /* On a replay the ball fades back in on the ramp. */
+  const live=smooth(T/.4);
   const p=at(T<tH?T-HOLD:T<tO?HIDE:HIDE+T-tO),[cx,cy]=ball(p[1],p[2],live);
-  /* Eyes: on the ball, up at the thought, then straight ahead with heavy lids, then back on the ball. */
-  const s1=smooth((T-tB)/.35),s2=smooth((T-tB-1.1)/.4),s3=smooth((T-tR)/.1),j=Math.sin(Math.PI*clamp((T-tR)/.45));
-  const to=(x,y)=>{const dx=x-HEAD[0]-shift,dy=y-HEAD[1],n=Math.hypot(dx,dy)||1;return [dx/n,dy/n]},b0=to(cx,cy),b1=to(843+shift,167);
+  const to=(x,y,h)=>{const dx=x-h[0],dy=y-h[1],n=Math.hypot(dx,dy)||1;return [dx/n,dy/n]};
+  /* The baby. Eyes: on the ball, a glance up at its thought, then back to where the ball will come out. It smiles when it does. */
+  const kh=[KHEAD[0]+kshift,KHEAD[1]],k1=smooth((T-tB)/.35)*(1-smooth((T-tB-1)/.4)),c0=to(cx,cy,kh),c1=to(334+kshift,167,kh),joy=smooth((T-tR)/.4);
+  kid({gx:live*mix(c0[0],c1[0],k1),gy:live*mix(c0[1],c1[1],k1),lid:KBLINK.some(b=>Math.abs(T-b)<.07)?.12:1,joy:live*(.25+.75*joy),arm:live*30*joy});
+  /* In its thought the ball rolls out from behind the screen, again and again, and stays out once it is proved right. */
+  const u=RM||T>=tR-.2?.6:Math.max(0,(T-tB-.3)%1.5)/1.5,px=mix(665,850,smooth(u/.45));
+  hope.ball(px,(px-850)/R*180/Math.PI,1-smooth((u-.86)/.14));
+  hope.g.setAttribute('opacity',(clamp((T-tB)/.12)*live).toFixed(2));
+  hope.g.setAttribute('transform',`translate(${KX},${KY}) scale(${pop((T-tB)/.4).toFixed(3)}) translate(${-KX},${-KY})`);
+  hope.mark(pop((T-tR-.05)/.3));
+  /* The robot. Eyes: on the ball, up at the thought, then straight ahead with heavy lids, then back on the ball. */
+  const s1=smooth((T-tC)/.35),s2=smooth((T-tC-1.1)/.4),s3=smooth((T-tR)/.1),j=Math.sin(Math.PI*clamp((T-tR)/.45));
+  const rh=[HEAD[0]+shift,HEAD[1]],b0=to(cx,cy,rh),b1=to(856+shift,167,rh);
   const look=i=>live*mix(mix(mix(b0[i],b1[i],s1),0,s2),b0[i],s3);
   const blink=BLINK.some(b=>Math.abs(T-b)<.07)?.12:1;
-  absent(850,0,0,1,T*30);
+  doubt.ball(850,0,0,1,T*30);
   bot({gx:look(0),gy:look(1),lid:mix(mix(1,.5,s2),1,s3)*blink,wide:live*(s3-.35*smooth((T-tR-.9)/.8)),marks:live*s3*(1-smooth((T-tR-.6)/.5)),
     hop:12*j,lean:5*j,arm:live*(52*pop((T-tR)/.3)-20*smooth((T-tR-.7)/.8))});
   const w=T>tR?Math.sin((T-tR)*22)*4*Math.exp(-(T-tR)*5):0;
-  bub.setAttribute('opacity',(clamp((T-tB)/.12)*live).toFixed(2));
-  bub.setAttribute('transform',`translate(${AX},${AY}) rotate(${w.toFixed(2)}) scale(${pop((T-tB)/.4).toFixed(3)}) translate(${-AX},${-AY})`);
-  badge.setAttribute('transform',`translate(686,90) scale(${pop((T-tR-.05)/.3).toFixed(3)})`);
+  doubt.g.setAttribute('opacity',(clamp((T-tC)/.12)*live).toFixed(2));
+  doubt.g.setAttribute('transform',`translate(${AX},${AY}) rotate(${w.toFixed(2)}) scale(${pop((T-tC)/.4).toFixed(3)}) translate(${-AX},${-AY})`);
+  doubt.mark(pop((T-tR-.05)/.3));
   const b=T<tB?0:T<tR?1:2;if(b!==beat){beat=b;lead.innerHTML=LEAD[b].map(x=>`<span>${x}</span>`).join(' ')}
   const d=T>=tE;if(d!==done){done=d;body.innerHTML=d?BODY:''}
 }
 
 /* ---------- Wiring ---------- */
-/* The story plays while it is on screen and not paused. With reduced motion it waits
-   on its last frame, and plays once when asked. */
-let T=RM?tE:0,playing=!RM,seen=false,ticking=false,last=0;
-function button(){$('path',ctl).setAttribute('d',playing?'M5 4h3.5v12H5zM11.5 4H15v12h-3.5z':'M6 3.5l10 6.5-10 6.5z');$('span',ctl).textContent=playing?'Pause':'Play'}
+/* The story plays once, while it is on screen and not paused, and stops on its last frame.
+   The button then replays it. With reduced motion it starts on the last frame. */
+let T=RM?tS:0,playing=!RM,seen=false,ticking=false,last=0;
+function button(){
+  const end=!playing&&T>=tE;
+  $('path',ctl).setAttribute('d',playing?'M5 4h3.5v12H5zM11.5 4H15v12h-3.5z':end?'M10 4a6 6 0 1 0 6 6h-2a4 4 0 1 1-4-4v3l4.5-4L10 1z':'M6 3.5l10 6.5-10 6.5z');
+  $('span',ctl).textContent=playing?'Pause':end?'Replay':'Play';
+}
 function frame(now){
   if(!playing||!seen){ticking=false;return}
   T+=Math.min(.05,(now-last)/1000);last=now;
-  if(RM&&T>=tE){T=tE;playing=false;button()}
-  else if(T>=tL){T=0;say.setAttribute('aria-live','off')}   // read the story out once, not on every loop
+  if(T>=tS){T=tS;playing=false;button()}
   render(T);requestAnimationFrame(frame);
 }
 function kick(){if(playing&&seen&&!ticking){ticking=true;last=performance.now();requestAnimationFrame(frame)}}

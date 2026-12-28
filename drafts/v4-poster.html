@@ -1,0 +1,581 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>To Be or Not To Be? Diagnosing and Mitigating Absence Bias in Video World Models</title>
+<link rel="icon" type="image/svg+xml" href="../favicon.svg?v=2">
+<link rel="icon" type="image/png" sizes="96x96" href="../favicon.png?v=2">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png?v=2">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400..900&display=swap" rel="stylesheet">
+<style>
+/* One rule for the whole page: solid ink means "it is there", a dashed outline means "not there".
+   Flat fills only. The ball is the one thing with a colour. */
+:root{
+  --ink:#15223B; --muted:#56637C; --paper:#FFFFFF; --mist:#EEF1F6; --focus:#2B6BE6;
+  --sans:'Schibsted Grotesk','Helvetica Neue','Apple SD Gothic Neo',Arial,system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;overflow-x:hidden}
+body{margin:0;overflow-x:clip;background:var(--paper);color:var(--ink);font:400 17px/1.5 var(--sans)}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+h1,h2,h3,p{margin:0}
+
+/* Two columns: the paper on the left, the demo on the right, both in the first screen. */
+.hero{min-height:100vh;min-height:100svh;display:grid;grid-template-columns:minmax(0,.72fr) minmax(0,1fr);align-items:center;
+  gap:clamp(32px,4.5vw,84px);max-width:1680px;margin:0 auto;padding:28px clamp(20px,4vw,64px)}
+
+/* All text is centred, in both columns. */
+.paper,.demo{text-align:center}
+
+/* Title. The dashed line is stroked at double width and then filled with the
+   page colour, so only the outer edge of each letter shows. */
+.tb{display:block;width:100%;max-width:680px;height:auto;margin:0 auto;overflow:visible}
+.tb text{font:800 100px/1 var(--sans);letter-spacing:-3px}
+.tb-s{fill:var(--ink)}
+.tb .tb-d{font-weight:700;fill:var(--paper);stroke:var(--ink);stroke-width:5.8;stroke-dasharray:7.2 4.4;stroke-linejoin:round;paint-order:stroke fill;letter-spacing:8px}
+.sub{font-size:clamp(19px,1.75vw,30px);line-height:1.32;margin:26px auto 0;max-width:22em;text-wrap:balance}
+.authors{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 20px;font-weight:600;font-size:clamp(18px,1.2vw,21px);margin-top:26px}
+.affil{color:var(--muted);font-size:16px;margin-top:4px}
+.links{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:28px}
+.links a{font-weight:600;font-size:16px;line-height:1;color:var(--ink);text-decoration:none;padding:13px 18px;border:1.5px solid var(--ink);border-radius:9px}
+.links a[data-soon]{border-style:dashed}   /* not there yet */
+@media(hover:hover){.links a:not([data-soon]):hover{background:var(--ink);color:var(--paper)}}
+
+/* The demo. Its width also follows the window height, so the caption stays in view. */
+.demo{position:relative;width:100%;max-width:max(520px,calc((100svh - 310px)*1.87));justify-self:center}
+/* Finishes the line that the title starts */
+.line{font-weight:600;font-size:clamp(19px,1.6vw,24px);line-height:1.2;letter-spacing:-.01em;margin-bottom:clamp(12px,1.2vw,18px)}
+/* The film is the video. The robot and its thought stand in front of it, and reach past its edge. */
+.stage{position:relative}
+.film{border-radius:14px;overflow:hidden;background:var(--mist)}
+.scene{display:block;width:100%;height:auto}
+.cast{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+/* Under each thought, its half of the title: a solid tag for "to be", a dashed one for "not to be?". */
+.lab{font:800 31px/1 var(--sans);letter-spacing:-.5px;fill:var(--paper)}
+.lab.no{fill:var(--ink)}
+/* Pause sits above the video, at the end of the line, so the two thoughts have the whole wall. */
+.ctl{position:absolute;right:0;bottom:calc(100% + 8px);display:flex;align-items:center;gap:6px;min-height:34px;padding:0 12px 0 9px;border:1.5px solid var(--ink);border-radius:9px;
+  background:var(--paper);font-weight:600;font-size:14px;line-height:1}
+.ctl svg{width:18px;height:18px;fill:currentColor}
+@media(hover:hover){.ctl:hover{background:var(--ink);color:var(--paper)}}
+
+/* The story, one line at a time. The height is reserved so nothing jumps. */
+.say{min-height:124px;margin-top:6%}   /* clears the robot's feet */
+.lead{font-weight:700;font-size:clamp(21px,1.75vw,31px);line-height:1.2;letter-spacing:-.4px}
+.lead span{display:inline-block}   /* a narrow screen breaks the line between sentences */
+.body{font-size:clamp(16px,1.1vw,18px);line-height:1.42;margin:8px auto 0;max-width:33em;text-wrap:balance;color:#34415A}
+.body strong{color:var(--ink)}
+.body:not(:empty){animation:show .5s}
+@keyframes show{from{opacity:0}}
+
+/* One column: the paper first, then the demo */
+@media(max-width:1020px){
+  .hero{display:block;min-height:0;padding-top:32px;padding-bottom:40px}
+  .tb{max-width:430px}
+  .sub{margin-top:18px}
+  .authors{margin-top:14px}.links{margin-top:18px}
+  .demo{max-width:760px;margin:34px auto 0}
+}
+@media(max-width:600px){
+  .hero{padding:24px 14px 32px}
+  .tb{max-width:290px}.tb .tb-d{stroke-width:7.4;stroke-dasharray:7.6 4.8;letter-spacing:10px}
+  .authors{font-size:16px;gap:0 14px}.affil{font-size:15px}
+  .links{gap:8px}.links a{font-size:15px;padding:12px 13px}
+  .demo{margin-top:26px}
+  .line{font-size:19px}
+  .ctl{bottom:calc(100% + 5px);min-height:32px;width:32px;padding:0;justify-content:center}
+  .ctl span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  .say{min-height:150px}
+}
+@media(prefers-reduced-motion:reduce){.body:not(:empty){animation:none}}
+
+/* ===== Drafts: below the hero ===== */
+.hero{min-height:min(88svh,880px)}   /* the next section peeks over the fold */
+.top{position:fixed;inset:0 0 auto;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:16px;height:54px;padding:0 clamp(16px,4vw,64px);
+  background:var(--paper);border-bottom:1.5px solid var(--ink);transform:translateY(-102%);transition:transform .25s}
+.top.on{transform:none}
+.top b{font-weight:800;font-size:17px;letter-spacing:-.02em;white-space:nowrap}
+.top nav{display:flex;gap:6px}
+.top a{font-weight:600;font-size:14px;line-height:1;color:var(--ink);text-decoration:none;padding:9px 11px;border:1.5px solid var(--ink);border-radius:8px}
+.top a[data-soon]{border-style:dashed}
+@media(max-width:600px){.top b{font-size:15px}.top a{font-size:13px;padding:8px 7px}.top nav{gap:4px}}
+@media(prefers-reduced-motion:reduce){.top{transition:none}}
+.sec{font-weight:800;font-size:clamp(36px,4.4vw,64px);line-height:1;letter-spacing:-.035em}
+/* Figures sit on the same mist panel as the video */
+.fig{margin:0;background:var(--mist);border-radius:14px;padding:clamp(18px,2.6vw,34px)}
+.fig svg{display:block;width:100%;height:auto;overflow:visible}
+.fig text{font-family:var(--sans);fill:var(--ink)}
+.fig .v{font-weight:700;font-size:15px;text-anchor:middle}
+.fig .l{font-weight:600;font-size:13.5px;text-anchor:middle}
+.fig .s{font-weight:500;font-size:12.5px}
+.fig .halo{paint-order:stroke;stroke:var(--mist);stroke-width:6px;stroke-linejoin:round}
+.fig figcaption{font-size:14px;line-height:1.4;color:var(--muted);margin-top:16px;text-align:center;text-wrap:balance}
+.key{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 20px;font-weight:600;font-size:14px;margin-bottom:10px}
+.key span{display:inline-flex;align-items:center;gap:7px}
+.sw{width:15px;height:15px;border-radius:3px;border:2px solid var(--ink)}
+.sw.ball{background:#F4683A}.sw.ink{background:var(--ink)}.sw.line{background:#fff}.sw.ghost{border-style:dashed}
+.pair{display:grid;gap:30px;max-width:540px;margin:0 auto}
+.pair h4{margin:0 0 10px;font-size:16px;font-weight:700;text-align:center}
+.stat{display:flex;align-items:center;justify-content:center;gap:16px;margin-top:22px;font-size:clamp(34px,4vw,52px);line-height:1;letter-spacing:-.03em}
+.stat b{font-weight:800}
+.stat i{width:44px;height:14px;background:linear-gradient(var(--ink),var(--ink)) 0 50%/36px 3px no-repeat;position:relative}
+.stat i::after{content:"";position:absolute;right:2px;top:1px;width:10px;height:10px;border:solid var(--ink);border-width:3px 3px 0 0;transform:rotate(45deg)}
+.tbl{width:100%;border-collapse:collapse;font-size:16px}
+.tbl th,.tbl td{padding:12px 10px;text-align:right;border-bottom:1.5px solid var(--ink)}
+.tbl thead th{font-size:14px;font-weight:600;border-bottom-width:2.5px}
+.tbl th:first-child{text-align:left}.tbl tbody th{font-weight:700}
+.tbl tbody tr:last-child>*{border-bottom:0}
+.tbl span{display:block;font-weight:500;font-size:13px;color:var(--muted)}
+.tbl b{font-weight:800;font-size:19px}
+/* "Mitigating" is not there yet, so it is dashed */
+.next{text-align:center;padding:clamp(70px,9vw,130px) 20px}
+.next svg{display:block;width:min(560px,100%);height:auto;margin:0 auto;overflow:visible}
+.next text{font:800 88px/1 var(--sans);letter-spacing:9px;fill:var(--paper);stroke:var(--ink);stroke-width:5.4;stroke-dasharray:7.2 4.4;stroke-linejoin:round;paint-order:stroke fill}
+.next p{color:var(--muted);font-size:15px;margin-top:6px}
+
+/* The hook is a cover: exactly one screen, closed by a bar that leads to the paper. */
+html{scroll-behavior:smooth;scroll-snap-type:y proximity;scroll-padding-top:54px}
+.cover{min-height:100svh;display:flex;flex-direction:column;scroll-snap-align:start}
+.cover .hero{flex:1;min-height:0;width:100%}
+.cover .demo{max-width:max(520px,calc((100svh - 416px)*1.87))}
+/* The way down: a tall bar, and the ball itself pointing the way */
+.go{display:flex;align-items:center;justify-content:center;gap:16px;min-height:96px;background:var(--ink);color:var(--paper);
+  font-weight:800;font-size:clamp(22px,2.1vw,30px);line-height:1;letter-spacing:-.02em;text-decoration:none}
+.go i{display:grid;place-items:center;width:50px;height:50px;border-radius:50%;background:#F4683A;border:2.5px solid var(--paper);animation:nudge 1.3s ease-in-out infinite}
+.go svg{width:24px;height:24px;fill:none;stroke:var(--ink);stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}
+@keyframes nudge{50%{transform:translateY(8px)}}
+@media(hover:hover){.go:hover i{background:var(--paper)}}
+.go:focus-visible{outline-offset:-6px;outline-color:var(--paper)}
+/* The paper: wide rows, words on the left, evidence on the right. */
+.wide{max-width:1280px;margin:0 auto;padding:0 clamp(20px,4vw,64px);scroll-snap-align:start}
+.abs{display:grid;grid-template-columns:minmax(0,.4fr) minmax(0,1fr);gap:clamp(20px,5vw,80px);padding-top:clamp(64px,8vw,112px)}
+.abs .big{font-size:clamp(23px,2.5vw,34px);line-height:1.28;letter-spacing:-.015em;text-wrap:pretty}
+.abs details{margin-top:26px}
+.abs summary{display:inline-block;cursor:pointer;font-weight:600;font-size:16px;line-height:1;padding:13px 16px;border:1.5px solid var(--ink);border-radius:9px;list-style:none}
+.abs summary::-webkit-details-marker{display:none}
+.abs details[open] summary{background:var(--ink);color:var(--paper)}
+.abs details p{font-size:clamp(17px,1.3vw,19px);line-height:1.6;margin-top:1em;max-width:40em}
+.dia{padding-top:clamp(90px,11vw,160px)}
+.dia>p{font-size:clamp(19px,1.7vw,24px);line-height:1.35;margin-top:18px;max-width:28em}
+.find{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:clamp(24px,5vw,84px);align-items:center;margin-top:clamp(56px,7.5vw,104px)}
+.find h3{font-weight:800;font-size:clamp(27px,2.9vw,42px);line-height:1.06;letter-spacing:-.03em;text-wrap:balance}
+.find .txt p{font-size:clamp(18px,1.5vw,22px);line-height:1.45;margin-top:.75em;max-width:25em}
+@media(max-width:1020px){html{scroll-snap-type:none}.cover{min-height:0}.go{margin-top:8px}}
+@media(max-width:940px){.abs,.find{grid-template-columns:1fr}.find{gap:20px}.find .txt p{max-width:none}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.go i{animation:none}}
+
+/* Task, data and the first result: full-width blocks, words on top. */
+.lede,.dia>.lede{font-size:clamp(19px,1.7vw,24px);line-height:1.35;margin-top:18px;max-width:32em}
+.blk{padding-top:clamp(84px,10vw,150px)}
+.blk>.fig,.duo{margin-top:clamp(24px,3vw,40px)}
+.fig .t{font-weight:700;font-size:16px;text-anchor:middle}
+.fig .m{font-weight:700;font-size:16px;text-anchor:middle;fill:#fff}
+.fig .st{text-anchor:start}.fig .en{text-anchor:end}
+.fig svg.tallonly{display:none}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:clamp(14px,2vw,24px)}
+.duo h3{font-weight:800;font-size:clamp(24px,2.4vw,34px);line-height:1.1;letter-spacing:-.025em;text-wrap:balance}
+.duo p{font-size:clamp(17px,1.35vw,20px);line-height:1.4;margin:8px 0 20px;max-width:24em}
+.four{display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(14px,2vw,24px);margin-top:clamp(14px,2vw,24px)}
+.four svg{display:block;width:100%;height:auto;box-sizing:border-box;background:var(--mist);border-radius:14px;padding:clamp(14px,1.8vw,24px)}
+.four b{display:block;font-weight:800;font-size:clamp(18px,1.6vw,22px);letter-spacing:-.02em;margin-top:12px}
+.four span{display:block;font-size:16px;color:var(--muted);margin-top:2px}
+/* Four models. The row of the model we take apart is tinted and widens into the panel below, like a zoom. */
+.dia{--g:clamp(20px,3vw,44px)}
+.found{--c0:172px;--px:14px;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:var(--g);margin-top:clamp(28px,3.4vw,48px)}
+.note{font-size:14px;line-height:1.4;color:var(--muted)}
+.res{align-self:end;margin-left:-16px}
+.res>.note{margin:0 0 10px 16px}
+.rr{display:grid;grid-template-columns:var(--c0) 1fr 1fr}
+.rr>*{position:relative;padding:7px var(--px)}
+.rr>:first-child{padding-left:16px;align-self:center;font-weight:700;font-size:clamp(15px,1.3vw,18px);line-height:1.15}
+.rh>*{padding-top:0;padding-bottom:6px}
+.rh b{display:block;font-weight:800;font-size:clamp(22px,2.3vw,32px);line-height:1.1;letter-spacing:-.025em}
+.rh small{display:block;font-size:clamp(14px,1.15vw,16px);line-height:1.3;color:var(--muted);margin-top:4px}
+.ax{display:grid;grid-template-columns:1fr auto 1fr;font-size:13.5px;color:var(--muted)}
+.ax small{font-size:inherit}.ax small:last-child{text-align:right}
+.rf>*{padding-top:6px;padding-bottom:6px}
+.rr.main{background:var(--mist);border-radius:14px 14px 0 0;margin-top:8px}
+.rr.main>*{padding-top:14px;padding-bottom:18px}
+.rr.main small{display:block;font-weight:500;font-size:13.5px;color:var(--muted);margin-top:4px}
+.c::before{content:"";position:absolute;left:var(--px);top:0;bottom:0;width:2.5px;background:var(--ink)}
+.c::after{content:"";position:absolute;left:calc(var(--px) + (100% - 2*var(--px))/2);top:0;bottom:0;width:1.5px;background:var(--ink);opacity:.35}
+.main .c::before,.main .c::after{bottom:18px}
+.tr{display:flex;align-items:center;gap:9px;height:36px}
+.b{display:block;height:100%;box-sizing:border-box;border-radius:0 4px 4px 0;position:relative;z-index:1;flex:none}
+.b.ball{background:#F4683A;border:2.5px solid var(--ink)}
+.b.line{background:#fff;border:2.5px solid var(--ink)}
+.b.ink{background:var(--ink);color:var(--paper);display:flex;align-items:center;justify-content:flex-end;padding-right:10px}
+.tr em{font-style:normal;font-weight:700;font-size:clamp(15px,1.3vw,18px);line-height:1;position:relative;z-index:1}
+.c .tr>em{background:var(--paper);padding:2px 0}.main .c .tr>em{background:var(--mist)}
+/* What they expect instead: its own outlined card, about all four models */
+.retr{align-self:start;border:2px solid var(--ink);border-radius:14px;padding:clamp(18px,2.2vw,30px);margin-bottom:10px}
+.retr h3{font-weight:800;font-size:clamp(22px,2.1vw,29px);line-height:1.1;letter-spacing:-.025em;text-wrap:balance}
+.retr>p{font-size:clamp(16px,1.25vw,18px);line-height:1.4;margin-top:8px}
+.retr>.note{font-size:14px;margin-top:16px}
+.rt{display:grid;gap:14px;margin-top:20px}
+.rtr{display:grid;grid-template-columns:76px minmax(0,1fr);gap:5px 14px}
+.rtr svg{grid-row:1/3;display:block;width:100%;height:auto;align-self:center}
+.rtr span{font-weight:600;font-size:16px;line-height:1.2;align-self:end}
+.rtr .tr{height:28px}.rtr .b{border-radius:4px}
+.wedge{height:clamp(34px,4.6vw,62px);margin:0 -16px;background:var(--mist);clip-path:polygon(0 0,calc((100% - 32px - var(--g))*.57447 + 16px) 0,100% 100%,0 100%)}
+/* The panel the row opens into: everything in it is V-JEPA 2-h */
+.why{background:var(--mist);margin:0 -16px;border-radius:0 0 14px 14px;padding:clamp(8px,1.2vw,18px) clamp(20px,3.2vw,44px) clamp(22px,3.2vw,44px)}
+.why .fig{background:var(--paper)}
+.why>.note{margin-top:16px}
+.ev h3{font-size:clamp(21px,2vw,28px);min-height:2.2em}
+.ev .key{justify-content:flex-start;font-size:15px;margin:16px 0 4px;max-width:none}
+.ev .note{font-size:15px;line-height:1.4;color:var(--muted);margin:16px 0 0;max-width:none}
+.fix{display:grid;grid-template-columns:1fr 1fr;gap:clamp(18px,2.4vw,30px) clamp(24px,5vw,80px);margin-top:clamp(14px,2vw,24px);
+  background:var(--ink);color:var(--paper);border-radius:14px;padding:clamp(22px,3.2vw,44px)}
+.fix h3{grid-column:1/-1;font-weight:800;font-size:clamp(22px,2.3vw,32px);line-height:1.1;letter-spacing:-.025em}
+.fix .k{display:block;font-weight:600;font-size:clamp(17px,1.45vw,21px);line-height:1.25}
+.fix .n{display:flex;align-items:center;gap:.28em;font-weight:800;font-size:clamp(34px,4.4vw,62px);line-height:1;letter-spacing:-.035em;margin-top:10px;white-space:nowrap}
+.fix .n svg{width:.72em;height:auto;flex:none;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.fix small{display:block;font-size:15px;line-height:1.4;opacity:.8;margin-top:12px;max-width:26em}
+@media(max-width:900px){
+  .found{grid-template-columns:1fr}.res{margin-left:0}.res>.note{margin-left:0}.rr.main{border-radius:14px}
+  .wedge{display:none}.why{margin:clamp(40px,8vw,64px) 0 0;border-radius:14px;padding-top:clamp(20px,3.2vw,44px)}
+}
+@media(max-width:760px){
+  .fig svg.wideonly{display:none}.fig svg.tallonly{display:block}
+  .duo{grid-template-columns:1fr}.four{grid-template-columns:1fr 1fr}
+  .fix{grid-template-columns:1fr}.ev h3{min-height:0}
+  .found{--c0:108px;--px:8px}.tr{height:30px;gap:5px}.b.ink{padding-right:5px}
+  .rr>:first-child{font-size:13.5px;white-space:nowrap;padding-left:8px}
+  .rr.main small{white-space:normal;font-size:12px;line-height:1.2}
+  .ax{grid-template-columns:1fr;text-align:center}.ax small:first-child,.ax small:last-child{display:none}
+}
+
+/* Poster: five steps in one centred column. Each is a line of text, then its picture. */
+.post{padding-top:clamp(64px,8vw,112px);text-align:center}
+.post>.lede{margin-left:auto;margin-right:auto}
+.board{display:grid;max-width:760px;margin:clamp(64px,8vw,104px) auto 0}
+/* A thin rule between steps */
+.card:not(.c5){padding:clamp(56px,7vw,92px) 0}
+.card:first-child{padding-top:0}
+.card+.card:not(.c5){border-top:1px solid rgba(21,34,59,.28)}
+/* Step navigation */
+.steps{position:fixed;left:50%;bottom:16px;z-index:5;display:flex;align-items:center;gap:2px;padding:5px;background:var(--paper);border:1.5px solid var(--ink);border-radius:99px;
+  transform:translate(-50%,170%);transition:transform .25s}
+.steps.on{transform:translate(-50%,0)}
+.steps a{display:flex;align-items:center;justify-content:center;gap:7px;height:38px;min-width:38px;border-radius:99px;color:var(--ink);text-decoration:none;font-weight:700;font-size:15px;line-height:1;white-space:nowrap}
+.steps a span{display:none;font-weight:600;font-size:14px}
+.steps a[aria-current]{background:var(--ink);color:var(--paper);padding:0 15px 0 13px}
+.steps a[aria-current] span{display:inline}
+.steps .up{border-right:1.5px solid var(--ink);border-radius:99px 0 0 99px;margin-right:3px;padding-right:3px}
+.steps svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+@media(hover:hover){.steps a:not([aria-current]):hover{background:var(--mist)}}
+@media(prefers-reduced-motion:reduce){.steps{transition:none}}
+.k{display:flex;align-items:center;justify-content:center;gap:10px;font-weight:700;font-size:14px;letter-spacing:.06em;text-transform:uppercase}
+.k b{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--ink);color:var(--paper);font-size:17px;font-weight:800;letter-spacing:0}
+.card h3{font-weight:800;font-size:clamp(28px,3.2vw,44px);line-height:1.05;letter-spacing:-.03em;text-wrap:balance;margin-top:16px}
+.card p{font-size:clamp(17px,1.35vw,20px);line-height:1.45;max-width:32em;margin:14px auto 0;text-wrap:pretty}
+.card .fig{margin-top:30px;padding:clamp(22px,3.4vw,44px)}
+.card .fig svg{max-width:500px;margin:0 auto}
+.card .fig .v{font-weight:800;font-size:18px;paint-order:stroke;stroke:var(--mist);stroke-width:6px;stroke-linejoin:round}   /* a value that sits on the chance line stays readable */
+.card .big{display:flex;align-items:center;justify-content:center;gap:.28em;font-weight:800;font-size:clamp(48px,6.2vw,86px);line-height:1;letter-spacing:-.035em;white-space:nowrap;margin-top:28px;max-width:none}
+.big svg{width:.72em;height:auto;flex:none;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.card .note{font-size:15px;line-height:1.4;margin-top:10px}
+/* The fix is the one framed panel: dark text on the page colour, inside a solid ink line */
+.c5{border:2.5px solid var(--ink);border-radius:14px;padding:clamp(36px,5vw,64px) clamp(20px,4vw,48px)}
+.c5 .big+p{margin-top:10px}
+.stage{margin-top:clamp(36px,4.5vw,52px)}
+.tag{display:inline-block;font-weight:700;font-size:13px;line-height:1;letter-spacing:.06em;text-transform:uppercase;border:1.5px solid currentColor;border-radius:99px;padding:7px 12px}
+.stage h4{font-weight:800;font-size:clamp(22px,2.3vw,30px);line-height:1.1;letter-spacing:-.025em;text-wrap:balance;margin:14px 0 0}
+.tbd{border:2.5px dashed currentColor;border-radius:10px;padding:.06em .22em;font-size:.8em;letter-spacing:0}
+.c5 .aside{font-size:15px;line-height:1.45;background:var(--mist);border-radius:10px;padding:14px 18px;max-width:31em;margin-top:22px}
+.c5 .but{font-weight:700}
+.plus{font-weight:800;font-size:44px!important;line-height:1!important;margin-top:clamp(28px,3.5vw,40px)!important}
+.c5 hr{border:0;border-top:1.5px solid var(--ink);margin:clamp(36px,4.5vw,52px) 0 0}
+.more{padding:clamp(56px,7vw,96px) 0 clamp(64px,8vw,110px);text-align:center}
+.more summary{display:inline-block;cursor:pointer;font-weight:600;font-size:16px;line-height:1;padding:13px 16px;border:1.5px solid var(--ink);border-radius:9px;list-style:none}
+.more summary::-webkit-details-marker{display:none}
+.more details[open] summary{background:var(--ink);color:var(--paper)}
+.more details p{font-size:clamp(17px,1.3vw,19px);line-height:1.6;margin:1em auto 0;max-width:40em;text-align:left}
+@media(max-width:600px){.card .big{font-size:clamp(34px,10.5vw,48px)}}
+</style>
+</head>
+<body>
+
+<!-- Shared by the video and the thought bubble -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <!-- On the wall, between the two thoughts: a short shelf and Yorick -->
+  <g id="room" transform="translate(44 16)" fill="#fff" stroke="#15223B" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
+    <g transform="translate(532 210)" stroke-width="4.35">
+      <path d="M-17 0L-19 -15C-31 -22 -34 -36 -31 -47C-27 -64 -14 -71 1 -71C18 -71 31 -61 32 -44C33 -32 28 -23 19 -16L17 0Q0 3 -17 0Z"/>
+      <g fill="#15223B" stroke="none"><ellipse cx="-13" cy="-33" rx="8.5" ry="9"/><ellipse cx="13" cy="-33" rx="8.5" ry="9"/><path d="M0 -25L-5 -15L5 -15Z"/></g>
+      <path d="M-14 -8H14M-9 -12V-2M-3 -12V-1M3 -12V-1M9 -12V-2" fill="none" stroke-width="2"/>
+    </g>
+    <path d="M492 212H572" fill="none"/>
+  </g>
+  <clipPath id="c-ball"><circle r="44"/></clipPath>
+  <clipPath id="c-bub"><rect x="720" y="98" width="272" height="138" rx="14"/></clipPath>
+  <clipPath id="c-kid"><rect x="198" y="98" width="272" height="138" rx="14"/></clipPath>
+</defs></svg>
+
+<div class="top" id="top"><b>To be or not to be?</b><nav aria-label="Paper links (placeholders)"><a href="#" data-soon>Paper</a><a href="#" data-soon>arXiv</a><a href="#" data-soon>Code</a><a href="#" data-soon>ToBeBench</a></nav></div><main><div class="cover"><div class="hero">
+  <header class="paper">
+    <h1><span class="sr">To be or not to be?</span><svg class="tb" aria-hidden="true" viewBox="0 0 520 190"></svg></h1>
+    <p class="sub">Diagnosing and mitigating absence bias in video world models</p>
+    <p class="authors"><span>Jongseo Lee</span><span>Hyuntak Lee</span><span>Jinwoo Choi</span></p>
+    <p class="affil">Kyung Hee University</p>
+    <nav class="links" aria-label="Paper links (placeholders)"><a href="#" data-soon>Paper</a><a href="#" data-soon>arXiv</a><a href="#" data-soon>Code</a><a href="#" data-soon>ToBeBench</a></nav>
+  </header>
+
+  <section class="demo" aria-label="A baby expects a hidden ball to come back. A robot thinks it is gone.">
+    <h2 class="line">That is the question.</h2>
+    <div class="stage" id="stage">
+      <div class="film" id="film"></div>
+      <button class="ctl" id="ctl"><svg viewBox="0 0 20 20" aria-hidden="true"><path/></svg><span></span></button>
+    </div>
+    <div class="say" id="say" aria-live="polite"><h3 class="lead" id="lead"></h3><p class="body" id="body"></p></div>
+  </section>
+</div><a class="go" href="#read">Read the findings<i aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M10 3.5v13M4.5 11L10 16.5 15.5 11"/></svg></i></a></div><div class="wide" id="read"><section class="post" aria-labelledby="story"><h2 class="sec" id="story">The paper in five steps</h2><p class="lede">Video world models lose track of hidden objects. Here is why, and what fixes it.</p><div class="board"><article class="card" id="s1"><p class="k"><b>1</b>The problem</p><h3>Every model we tested expects the hidden object to be gone.</h3><p>An object is hidden when the clip ends. Should it come back? Four video world models all answer worse than a coin flip.</p><div class="fig"><p class="key"><span><i class="sw ball"></i>Hidden object: expects it back</span><span><i class="sw ink"></i>Empty scene: expects nothing</span></p><svg viewBox="0 0 520 208" role="img" aria-label="Pairwise accuracy. Reappear: V-JEPA 2-h 12.8, V-JEPA 2.1-g 16.7, DINO-Foresight 25.2, Cosmos-4B 19.6. Empty: 93.7, 97.2, 83.2, 85.5. Chance is 50."><line x1="0" x2="462" y1="101.0" y2="101.0" stroke="#15223B" stroke-width="1.2" opacity=".4"/><rect x="18.8" y="156.8" width="36" height="19.2" rx="3" fill="#F4683A" stroke="#15223B" stroke-width="2.5"/><text x="36.8" y="149.8" class="v">12.8</text><rect x="60.8" y="35.4" width="36" height="140.6" rx="3" fill="#15223B"/><text x="78.8" y="28.4" class="v">93.7</text><text x="57.8" y="198" class="l">V-JEPA 2-h</text><rect x="134.2" y="150.9" width="36" height="25.0" rx="3" fill="#F4683A" stroke="#15223B" stroke-width="2.5"/><text x="152.2" y="143.9" class="v">16.7</text><rect x="176.2" y="30.2" width="36" height="145.8" rx="3" fill="#15223B"/><text x="194.2" y="23.2" class="v">97.2</text><text x="173.2" y="198" class="l">V-JEPA 2.1-g</text><rect x="249.8" y="138.2" width="36" height="37.8" rx="3" fill="#F4683A" stroke="#15223B" stroke-width="2.5"/><text x="267.8" y="131.2" class="v">25.2</text><rect x="291.8" y="51.2" width="36" height="124.8" rx="3" fill="#15223B"/><text x="309.8" y="44.2" class="v">83.2</text><text x="288.8" y="198" class="l">DINO-Foresight</text><rect x="365.2" y="146.6" width="36" height="29.4" rx="3" fill="#F4683A" stroke="#15223B" stroke-width="2.5"/><text x="383.2" y="139.6" class="v">19.6</text><rect x="407.2" y="47.8" width="36" height="128.2" rx="3" fill="#15223B"/><text x="425.2" y="40.8" class="v">85.5</text><text x="404.2" y="198" class="l">Cosmos-4B</text><text x="470" y="99.0" class="s">chance</text><text x="470" y="114.0" class="s">50%</text><path d="M0 176H462" stroke="#15223B" stroke-width="2.5" stroke-linecap="round"/></svg></div><p class="big">88.0%</p><p class="note">of their predictions sit closest to “it is gone”.</p></article><article class="card" id="s2"><p class="k"><b>2</b>Why</p><h3>The object is still inside the model.</h3><p>In V-JEPA 2, shape and color can still be read from what it saw. They are mostly lost in what it predicts.</p><div class="fig"><p class="key"><span><i class="sw ink"></i>What it saw</span><span><i class="sw line"></i>What it predicts</span></p><svg viewBox="0 0 360 178" role="img" aria-label="How well the hidden object can be read out. Shape: 98 percent from what the model saw, 45 from what it predicts. Color: 83 and 9."><rect x="30.0" y="28.4" width="56" height="117.6" rx="3" fill="#15223B"/><text x="58.0" y="21.4" class="v">98</text><rect x="94.0" y="92.0" width="56" height="54.0" rx="3" fill="#fff" stroke="#15223B" stroke-width="2.5"/><text x="122.0" y="85.0" class="v">45</text><text x="90.0" y="168" class="l">Shape</text><rect x="210.0" y="46.4" width="56" height="99.6" rx="3" fill="#15223B"/><text x="238.0" y="39.4" class="v">83</text><rect x="274.0" y="135.2" width="56" height="10.8" rx="3" fill="#fff" stroke="#15223B" stroke-width="2.5"/><text x="302.0" y="128.2" class="v">9</text><text x="270.0" y="168" class="l">Color</text><path d="M0 146H360" stroke="#15223B" stroke-width="2.5" stroke-linecap="round"/></svg></div><p class="big">98%<svg viewBox="0 0 44 20" aria-hidden="true"><path d="M2 10H40M31 2l9 8-9 8"/></svg>45%</p><p class="note">Shape of the hidden object, seen and then predicted.</p></article><article class="card" id="s3"><p class="k"><b>3</b>Why</p><h3>The predictor stares at the last frame.</h3><p>Its attention piles onto the final block, where the object is hidden. Pointing it back at earlier frames brings much of the accuracy back.</p><div class="fig"><svg viewBox="0 0 352 84" role="img" aria-label="Eight context blocks and four future blocks. When predicting the future, most of the attention goes to the eighth and last context block."><rect x="0" y="34" width="24" height="24" rx="4" fill="#fff" stroke="#15223B" stroke-width="2.5"/><rect x="28" y="34" width="24" height="24" rx="4" fill="#fff" stroke="#15223B" stroke-width="2.5"/><rect x="56" y="34" width="24" height="24" rx="4" fill="#fff" stroke="#15223B" stroke-width="2.5"/><rect x="84" y="34" width="24" height="24" rx="4" fill="#fff" stroke="#15223B" stroke-width="2.5"/><rect x="112" y="34" width="24" height="24" rx="4" fill="#fff" stroke="#15223B" stroke-width="2.5"/><rect x="140" y="34" width="24" height="24" rx="4" fill="#fff" stroke="#15223B" stroke-width="2.5"/><rect x="168" y="34" width="24" height="24" rx="4" fill="#fff" stroke="#15223B" stroke-width="2.5"/><rect x="196" y="34" width="24" height="24" rx="4" fill="#15223B" stroke="#15223B" stroke-width="2.5"/><rect x="238" y="34" width="24" height="24" rx="4" fill="none" stroke="#15223B" stroke-width="2.5" stroke-dasharray="5 3.5"/><rect x="266" y="34" width="24" height="24" rx="4" fill="none" stroke="#15223B" stroke-width="2.5" stroke-dasharray="5 3.5"/><rect x="294" y="34" width="24" height="24" rx="4" fill="none" stroke="#15223B" stroke-width="2.5" stroke-dasharray="5 3.5"/><rect x="322" y="34" width="24" height="24" rx="4" fill="none" stroke="#15223B" stroke-width="2.5" stroke-dasharray="5 3.5"/><path d="M292 28C278 4 230.0 4 212.0 25" fill="none" stroke="#15223B" stroke-width="4.5" stroke-linecap="round"/><path d="M223.0 22L211.0 26L217.0 14" fill="none" stroke="#15223B" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/><text x="110.0" y="80" class="l">Seen</text><text x="292.0" y="80" class="l">To predict</text></svg></div><p class="big">2.9%<svg viewBox="0 0 44 20" aria-hidden="true"><path d="M2 10H40M31 2l9 8-9 8"/></svg>67.6%</p><p class="note">This uses the true object location, so it is a test and not a fix.</p></article><article class="card" id="s4"><p class="k"><b>4</b>Why</p><h3>Predicting one block at a time fixes it, with no training.</h3><p>More training did not reliably help. Changing how it predicts did: with every weight frozen, each predicted block is fed back in to predict the next.</p><div class="fig"><svg viewBox="0 0 352 96" role="img" aria-label="Four context blocks, then four future blocks. Each future block is predicted from the blocks before it, one at a time."><rect x="0" y="34" width="36" height="36" rx="5" fill="#fff" stroke="#15223B" stroke-width="2.5"/><rect x="42" y="34" width="36" height="36" rx="5" fill="#fff" stroke="#15223B" stroke-width="2.5"/><rect x="84" y="34" width="36" height="36" rx="5" fill="#fff" stroke="#15223B" stroke-width="2.5"/><rect x="126" y="34" width="36" height="36" rx="5" fill="#fff" stroke="#15223B" stroke-width="2.5"/><rect x="184" y="34" width="36" height="36" rx="5" fill="#15223B"/><text x="202.0" y="58" class="l" style="fill:#fff">1</text><path d="M150.0 29Q176.0 4 202.0 28" fill="none" stroke="#15223B" stroke-width="2.5" stroke-linecap="round"/><path d="M192.0 25L202.0 29L200.0 18" fill="none" stroke="#15223B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><rect x="226" y="34" width="36" height="36" rx="5" fill="#15223B"/><text x="244.0" y="58" class="l" style="fill:#fff">2</text><path d="M202.0 29Q223.0 4 244.0 28" fill="none" stroke="#15223B" stroke-width="2.5" stroke-linecap="round"/><path d="M234.0 25L244.0 29L242.0 18" fill="none" stroke="#15223B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><rect x="268" y="34" width="36" height="36" rx="5" fill="#15223B"/><text x="286.0" y="58" class="l" style="fill:#fff">3</text><path d="M244.0 29Q265.0 4 286.0 28" fill="none" stroke="#15223B" stroke-width="2.5" stroke-linecap="round"/><path d="M276.0 25L286.0 29L284.0 18" fill="none" stroke="#15223B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><rect x="310" y="34" width="36" height="36" rx="5" fill="#15223B"/><text x="328.0" y="58" class="l" style="fill:#fff">4</text><path d="M286.0 29Q307.0 4 328.0 28" fill="none" stroke="#15223B" stroke-width="2.5" stroke-linecap="round"/><path d="M318.0 25L328.0 29L326.0 18" fill="none" stroke="#15223B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><text x="81.0" y="92" class="l">Seen</text><text x="265.0" y="92" class="l">Predicted one at a time</text></svg></div><p class="big">2.9%<svg viewBox="0 0 44 20" aria-hidden="true"><path d="M2 10H40M31 2l9 8-9 8"/></svg>99.0%</p><p class="note">Synthetic scenes. On real video it stays below chance: 29.5% to 34.7%.</p></article><article class="card c5" id="s5"><p class="k"><b>5</b>The fix</p><h3>So we train the predictor that way, and show it the impossible.</h3><div class="stage"><span class="tag">Stage 1</span><h4>Train a rollout predictor on natural video</h4><p>ARP is an autoregressive rollout predictor. We train it from scratch on 785K natural videos, a 3.6% sample of V-JEPA 2’s own pretraining data. None of them is made to teach object permanence.</p><div class="fig"><svg viewBox="0 0 520 210" role="img" aria-label="Reappear accuracy of ARP after training on natural video only. ToBeSyn-P 99.0 percent, ToBeSyn-R 98.0, IntPhys 95.0, ToBeReal 36.8. Chance is 50."><line x1="0" x2="462" y1="86.0" y2="86.0" stroke="#15223B" stroke-width="1.2" opacity=".4"/><rect x="29.8" y="27.2" width="56" height="118.8" rx="3" fill="#15223B"/><text x="57.8" y="20.2" class="v">99.0</text><text x="57.8" y="168" class="l">ToBeSyn-P</text><rect x="145.2" y="28.4" width="56" height="117.6" rx="3" fill="#15223B"/><text x="173.2" y="21.4" class="v">98.0</text><text x="173.2" y="168" class="l">ToBeSyn-R</text><rect x="260.8" y="32.0" width="56" height="114.0" rx="3" fill="#15223B"/><text x="288.8" y="25.0" class="v">95.0</text><text x="288.8" y="168" class="l">IntPhys</text><rect x="376.2" y="101.8" width="56" height="44.2" rx="3" fill="none" stroke="#15223B" stroke-width="2.5" stroke-dasharray="7 4.4"/><text x="404.2" y="94.8" class="v">36.8</text><text x="404.2" y="168" class="l">ToBeReal</text><text x="470" y="84.0" class="s">chance</text><text x="470" y="99.0" class="s">50%</text><path d="M0 146H462" stroke="#15223B" stroke-width="2.5" stroke-linecap="round"/><path d="M14.0 182H332.5" stroke="#15223B" stroke-width="1.2" opacity=".4"/><text x="173.25" y="202" class="l">Synthetic scenes</text><path d="M360.5 182H448.0" stroke="#15223B" stroke-width="1.2" opacity=".4"/><text x="404.25" y="202" class="l">Real video</text></svg></div><p class="note">How often ARP expects the hidden object back. The original predictor scores 2.9% on ToBeSyn-P.</p><p class="but">Synthetic scenes are solved. Real video is not: 36.8%, still below chance.</p><p class="aside">Rollout predictors are known from robot planning: V-JEPA 2-AC trains one on robot data, with actions. Ours has no actions and learns from natural video alone.</p></div><p class="plus" aria-hidden="true">+</p><div class="stage"><span class="tag">Stage 2</span><h4>Post-train with impossible futures</h4><p>ToBeSyn-Pair gives each clip a possible and an impossible future. It has about 22K synthetic videos, 2.8% of the natural set. A surprise-margin loss pushes the prediction away from the impossible one.</p><div class="fig"><svg viewBox="0 0 520 210" role="img" aria-label="Reappear accuracy of ARP after post-training with impossible futures. ToBeSyn-P 98.0 percent, ToBeSyn-R 97.1, IntPhys 100.0, ToBeReal 71.6. Chance is 50."><line x1="0" x2="462" y1="86.0" y2="86.0" stroke="#15223B" stroke-width="1.2" opacity=".4"/><rect x="29.8" y="28.4" width="56" height="117.6" rx="3" fill="#15223B"/><text x="57.8" y="21.4" class="v">98.0</text><text x="57.8" y="168" class="l">ToBeSyn-P</text><rect x="145.2" y="29.5" width="56" height="116.5" rx="3" fill="#15223B"/><text x="173.2" y="22.5" class="v">97.1</text><text x="173.2" y="168" class="l">ToBeSyn-R</text><rect x="260.8" y="26.0" width="56" height="120.0" rx="3" fill="#15223B"/><text x="288.8" y="19.0" class="v">100.0</text><text x="288.8" y="168" class="l">IntPhys</text><rect x="376.2" y="60.1" width="56" height="85.9" rx="3" fill="#15223B"/><text x="404.2" y="53.1" class="v">71.6</text><text x="404.2" y="168" class="l">ToBeReal</text><text x="470" y="84.0" class="s">chance</text><text x="470" y="99.0" class="s">50%</text><path d="M0 146H462" stroke="#15223B" stroke-width="2.5" stroke-linecap="round"/><path d="M14.0 182H332.5" stroke="#15223B" stroke-width="1.2" opacity=".4"/><text x="173.25" y="202" class="l">Synthetic scenes</text><path d="M360.5 182H448.0" stroke="#15223B" stroke-width="1.2" opacity=".4"/><text x="404.25" y="202" class="l">Real video</text></svg></div><p class="big">36.8%<svg viewBox="0 0 44 20" aria-hidden="true"><path d="M2 10H40M31 2l9 8-9 8"/></svg>71.6%</p><p class="note">Real video (ToBeReal) crosses chance. Post-training on possible futures alone reaches 53.7%.</p></div><hr><div class="stage"><h4>Across six benchmarks</h4><div class="fig"><svg viewBox="0 0 520 188" role="img" aria-label="Benchmark-averaged harmonic mean. Original predictor 31.3 percent, ARP 71.8, ARP with impossible-future post-training 86.0. Chance is 50."><line x1="0" x2="462" y1="91.0" y2="91.0" stroke="#15223B" stroke-width="1.2" opacity=".4"/><rect x="45.0" y="115.3" width="64" height="40.7" rx="3" fill="#fff" stroke="#15223B" stroke-width="2.5"/><text x="77.0" y="108.3" class="v">31.3</text><text x="77.0" y="178" class="l">Original predictor</text><rect x="199.0" y="62.7" width="64" height="93.3" rx="3" fill="#fff" stroke="#15223B" stroke-width="2.5"/><text x="231.0" y="55.7" class="v">71.8</text><text x="231.0" y="178" class="l">ARP</text><rect x="353.0" y="44.2" width="64" height="111.8" rx="3" fill="#15223B"/><text x="385.0" y="37.2" class="v">86.0</text><text x="385.0" y="178" class="l">ARP + impossible futures</text><text x="470" y="89.0" class="s">chance</text><text x="470" y="104.0" class="s">50%</text><path d="M0 156H462" stroke="#15223B" stroke-width="2.5" stroke-linecap="round"/></svg></div><p class="note">Harmonic mean of Reappear and Empty accuracy, averaged over ToBeBench, IntPhys and IntPhys 2. All three share the frozen V-JEPA 2-h encoder. Cosmos-4B reaches 37.7%.</p></div><p class="note">Both stages update only the predictor. The encoder stays frozen.</p></article></div></section><section class="more" aria-label="Abstract"><details><summary>Read the abstract</summary><p>Infants expect a ball to continue to exist after it rolls behind a box. Yet we find that video world models often favor futures in which hidden objects disappear, a tendency we call <strong>absence bias</strong>.</p><p>To diagnose this failure, we introduce ToBeBench, a suite of four benchmarks spanning synthetic scenes, natural videos, and simulated robot manipulation. When the context ends with the object occluded, shape and color remain decodable from V-JEPA 2’s context representations but are less accessible in its predictions. Attention interventions implicate reliance on the final context block and insufficient use of earlier object information. With both the encoder and the predictor frozen, changing the future prediction scheme to an autoregressive-style one substantially reduces absence bias on the synthetic benchmarks.</p><p>Building on these findings, we train an autoregressive rollout predictor (ARP) on natural videos with a frozen encoder. We then post-train ARP on synthetic possible-impossible future pairs, supplementing possible-future prediction with a surprise-margin loss that penalizes low prediction error for impossible futures. Using a synthetic post-training dataset containing only 2.8% as many videos as ARP’s natural-video training corpus, we improve reappearance accuracy on ToBeReal from 36.8% to 71.6%. Across ToBeBench, IntPhys, and IntPhys 2 the complete recipe achieves the highest benchmark-averaged harmonic mean of reappearance and empty-scene accuracies among the evaluated models (86.0%, versus 37.7% for Cosmos-4B).</p></details></section></div><nav class="steps" id="steps" aria-label="Steps of the paper"><a class="up" href="#" aria-label="Back to the top"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 16V4M4.5 9.5L10 4l5.5 5.5"/></svg></a><a href="#s1"><b>1</b><span>The problem</span></a><a href="#s2"><b>2</b><span>Still inside</span></a><a href="#s3"><b>3</b><span>Last frame</span></a><a href="#s4"><b>4</b><span>Step by step</span></a><a href="#s5"><b>5</b><span>The fix</span></a></nav></main>
+
+<script>
+(()=>{
+"use strict";
+const $=(s,r=document)=>r.querySelector(s);
+const NS='http://www.w3.org/2000/svg';
+function S(tag,attrs={},parent){
+  const e=document.createElementNS(NS,tag);
+  for(const k in attrs)e.setAttribute(k,attrs[k]);
+  if(parent)parent.appendChild(e);return e;
+}
+const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
+const smooth=t=>{t=clamp(t);return t*t*(3-2*t)};
+const pop=t=>{t=clamp(t);return 1+2.9*(t-1)**3+1.9*(t-1)**2};   // overshoots a little, then settles
+const mix=(a,b,u)=>a+(b-a)*u;
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const PHONE=matchMedia('(max-width:600px)');
+document.addEventListener('click',e=>{if(e.target.closest('[data-soon]'))e.preventDefault()});
+
+/* ---------- The video: a ramp, a ball and a screen ---------- */
+const FLOOR=520,R=44,BOX=640,BW=190,BH=240,SLOT=548;   // the screen stands nearer than the ball
+const W=5,INK='#15223B',PAPER='#fff',line={fill:'none',stroke:INK,'stroke-width':W,'stroke-linecap':'round','stroke-linejoin':'round'};
+const START=215,END=880,BEND=320,FOOT=480,SLOPE=.68;            // x of: release, rest, end of straight slope, foot of ramp
+const slope=x=>x<BEND?SLOPE:x<FOOT?SLOPE*(FOOT-x)/(FOOT-BEND):0;
+const surf=x=>x>=FOOT?FLOOR:x>=BEND?FLOOR-SLOPE*(FOOT-x)**2/(2*(FOOT-BEND)):FLOOR-SLOPE*((FOOT-BEND)/2+BEND-x);
+
+/* Roll the ball once under gravity, then slow it to a stop at END.
+   ROLL is a list of [time, contact x, angle]; time is scaled so the ball is
+   behind the middle of the screen after HIDE seconds. */
+const HIDE=2.7;
+const ROLL=(()=>{
+  const out=[],top=surf(START),v2=FLOOR-top;let x=START,t=0,a=0;
+  while(x<END-.5){
+    out.push([t,x,a]);
+    const v=Math.sqrt(x<FOOT?surf(x)-top+.6:v2*Math.max(.0004,1-(x-FOOT)/(END-FOOT))),ds=.6;
+    t+=ds/v;a+=ds/R*180/Math.PI;x+=ds/Math.hypot(1,slope(x));
+  }
+  out.push([t,END,a]);
+  const k=HIDE/out.find(p=>p[1]>=BOX)[0];out.forEach(p=>p[0]*=k);return out;
+})();
+const REST=ROLL[ROLL.length-1][0];
+function at(t){
+  let lo=0,hi=ROLL.length-1;if(t<=0)return ROLL[0];if(t>=REST)return ROLL[hi];
+  while(hi-lo>1){const m=(lo+hi)>>1;ROLL[m][0]<=t?lo=m:hi=m}
+  const p=ROLL[lo],q=ROLL[hi],u=(t-p[0])/(q[0]-p[0]);return p.map((v,i)=>v+(q[i]-v)*u);
+}
+
+/* One ink line for the ball to roll along, and the screen. The thought bubble holds a second, cropped copy. */
+class Scene{
+  constructor(parent,attrs,wall){
+    const s=this.svg=S('svg',{'aria-hidden':'true',...attrs},parent),pts=[];
+    for(let x=-60;x<FOOT;x+=10)pts.push(`${x} ${surf(x).toFixed(1)}`);
+    const top=`M${pts.join(' L')} L${FOOT} ${FLOOR} H1300`;
+    S('path',{d:top+' V700 H-60Z',fill:'#DCE2EC'},s);if(wall)S('use',{href:'#room'},s);
+    S('path',{d:top,...line},s);
+    this.objs=S('g',{},s);
+    S('rect',{x:BOX-BW/2,y:SLOT-BH,width:BW,height:BH,rx:6,fill:INK},s);
+  }
+}
+/* A ball, and its dashed outline for when it is "not there". */
+function addBall(sc){
+  const g=S('g',{},sc.objs),ball=S('g',{},g),spin=S('g',{'clip-path':'url(#c-ball)'},ball);
+  S('circle',{r:R,fill:'#F4683A'},spin);S('circle',{cy:-R*.44,r:R*.2,fill:PAPER},spin);   // the spot shows the ball turning
+  S('circle',{r:R-W/2,...line},ball);
+  const ghost=S('circle',{r:R-W/2,...line,'stroke-linecap':'butt','stroke-dasharray':'11 8.3'},g);
+  /* contact point x on the ground, spin, opacity, ghost, turn of the ghost's dashes; returns the centre */
+  return (x,rot=0,a=1,gh=0,turn=0)=>{
+    const m=slope(x),n=Math.hypot(1,m),cx=x+R*m/n,cy=surf(x)-R/n;
+    const tr=`translate(${cx.toFixed(1)},${cy.toFixed(1)})`;
+    ball.setAttribute('transform',tr);ghost.setAttribute('transform',`${tr} rotate(${turn.toFixed(1)})`);spin.setAttribute('transform',`rotate(${rot.toFixed(1)})`);
+    ball.setAttribute('opacity',a);ghost.setAttribute('opacity',gh);
+    return [cx,cy];
+  };
+}
+/* The robot. It stands in front of the video, at its right edge, and watches it.
+   It sees only what the video shows, so the screen hides the ball from it too. */
+const BOT=1105,FEET=640,K=1.5,HEAD=[BOT-10*K,FEET-166*K];
+function addBot(parent){
+  const g=S('g',{transform:`translate(${BOT},${FEET}) scale(${K})`},parent),b=S('g',{},g);
+  const ln={...line,'stroke-width':W/K},skin={fill:PAPER,stroke:INK,'stroke-width':W/K},arm={...line,'stroke-width':9};
+  S('rect',{x:-34,y:-18,width:68,height:18,rx:8,fill:INK},b);
+  const armL=S('path',{d:'M-46 -94V-54',...arm},b),armR=S('path',{d:'M46 -94V-54',...arm},b);
+  S('rect',{x:-40,y:-108,width:80,height:92,rx:18,...skin},b);
+  S('path',{d:'M-22 -84H2',...ln},b);
+  S('rect',{x:-7,y:-124,width:14,height:18,fill:INK},b);
+  const head=S('g',{},b);
+  S('path',{d:'M0 -212V-229',...ln},head);S('circle',{cx:0,cy:-233,r:6,fill:INK},head);
+  S('rect',{x:-63,y:-179,width:120,height:26,rx:6,fill:INK},head);
+  S('rect',{x:-56,y:-212,width:106,height:92,rx:28,...skin},head);
+  S('rect',{x:-48,y:-196,width:76,height:60,rx:20,fill:INK},head);
+  const marks=S('path',{d:'M60 -204L76 -214M51 -221L58 -239M65 -186H83',...ln},b);
+  const eyes=S('g',{},head),e=[-29,2].map(cx=>S('ellipse',{cx,cy:-166,fill:PAPER},eyes));
+  return o=>{
+    b.setAttribute('transform',`translate(${o.lean.toFixed(1)},${(-o.hop).toFixed(1)})`);
+    head.setAttribute('transform',`rotate(${(o.lean*.9).toFixed(1)},0,-120)`);
+    armL.setAttribute('transform',`rotate(${o.arm.toFixed(1)},-46,-94)`);armR.setAttribute('transform',`rotate(${(-o.arm).toFixed(1)},46,-94)`);
+    marks.setAttribute('opacity',o.marks.toFixed(2));
+    eyes.setAttribute('transform',`translate(${(o.gx*7).toFixed(1)},${(o.gy*6).toFixed(1)})`);
+    e.forEach(x=>{x.setAttribute('rx',(7.5+3*o.wide).toFixed(1));x.setAttribute('ry',((10+2*o.wide)*o.lid).toFixed(1))});
+  };
+}
+/* The baby. It sits in front of the video, at its left edge, and watches the same thing. */
+const KID=242,KHEAD=[KID,FEET-140];
+function addKid(parent){
+  const g=S('g',{transform:`translate(${KID},${FEET})`},parent),skin={fill:PAPER,stroke:INK,'stroke-width':W},arm={...line,'stroke-width':12};
+  const armL=S('path',{d:'M-38 -70L-55 -38',...arm},g),armR=S('path',{d:'M38 -70L55 -38',...arm},g);
+  S('rect',{x:-42,y:-98,width:84,height:92,rx:36,...skin},g);
+  S('path',{d:'M-41 -47Q0 -31 41 -47',...line},g);   // a nappy
+  [-27,27].forEach(cx=>S('ellipse',{cx,cy:-9,rx:17,ry:11,...skin},g));
+  const head=S('g',{},g);
+  [-50,50].forEach(cx=>S('circle',{cx,cy:-134,r:9,...skin},head));
+  S('circle',{cy:-138,r:52,...skin},head);
+  S('path',{d:'M-3 -189C-9 -203 9 -207 10 -197C11 -191 3 -190 3 -195',...line},head);
+  const eyes=S('g',{},head),e=[-19,19].map(cx=>S('ellipse',{cx,cy:-142,rx:6.5,fill:INK},eyes));
+  const mouth=S('path',{...line},head);
+  return o=>{
+    armL.setAttribute('transform',`rotate(${o.arm.toFixed(1)},-38,-70)`);armR.setAttribute('transform',`rotate(${(-o.arm).toFixed(1)},38,-70)`);
+    eyes.setAttribute('transform',`translate(${(o.gx*7).toFixed(1)},${(o.gy*6).toFixed(1)})`);
+    e.forEach(x=>x.setAttribute('ry',(8.5*o.lid).toFixed(1)));
+    const j=o.joy;mouth.setAttribute('d',`M${(-9-7*j).toFixed(1)} ${(-117-2*j).toFixed(1)}Q0 ${(-110+12*j).toFixed(1)} ${(9+7*j).toFixed(1)} ${(-117-2*j).toFixed(1)}`);
+  };
+}
+/* A thought: a bubble with a cropped copy of the video in it, and a mark for right or wrong. */
+function addThought(parent,x,y,dots,clip,mark,fill,d,no,label,cx,w){
+  const g=S('g',{},parent);
+  S('rect',{x:cx-w/2,y:y+178,width:w,height:44,rx:11,...(no?{fill:PAPER,stroke:INK,'stroke-width':3,'stroke-dasharray':'7.2 4.8'}:{fill:INK})},g);
+  S('text',{x:cx,y:y+211,class:no?'lab no':'lab','text-anchor':'middle'},g).textContent=label;
+  dots.forEach(([cx,cy,r])=>S('circle',{cx,cy,r,fill:PAPER,stroke:INK,'stroke-width':W},g));
+  S('rect',{x,y,width:300,height:166,rx:28,fill:PAPER,stroke:INK,'stroke-width':W},g);
+  S('rect',{x:x+14,y:y+14,width:272,height:138,rx:14,fill:'#EEF1F6'},g);
+  const mini=new Scene(S('g',{'clip-path':`url(#${clip})`},g),{x:x+14,y:y+14,width:272,height:138,viewBox:'660 386 301.2 153'});
+  const badge=S('g',{},g);
+  S('circle',{r:23,fill,stroke:PAPER,'stroke-width':4},badge);
+  S('path',{d,fill:'none',stroke:PAPER,'stroke-width':4.5,'stroke-linecap':'round','stroke-linejoin':'round'},badge);
+  return {g,ball:addBall(mini),mark:s=>badge.setAttribute('transform',`translate(${mark}) scale(${s.toFixed(3)})`)};
+}
+function buildTitle(){
+  const svg=$('.tb'),o={'text-anchor':'middle'};svg.textContent='';
+  S('text',{x:0,y:0,class:'tb-s',...o},svg).textContent='To be or';
+  S('text',{x:0,y:98,class:'tb-d',...o},svg).textContent='not to be?';
+  const b=svg.getBBox();if(b.width>0)svg.setAttribute('viewBox',`${(b.x+3).toFixed(1)} -76 ${(b.width-2).toFixed(1)} 180`);
+}
+
+/* ---------- Build ---------- */
+const stage=$('#stage'),sc=new Scene($('#film'),{class:'scene'},true),ball=addBall(sc);
+const cast=S('svg',{class:'cast','aria-hidden':'true'},stage),kids=S('g',{},cast),kid=addKid(kids),crew=S('g',{},cast),bot=addBot(crew);
+/* What the baby expects next: the ball rolls out from behind the screen. It is right.
+   The two thoughts hang at the same height, either side of Yorick: to be, and not to be. */
+const KX=245,KY=412,hope=addThought(kids,184,84,[[226,268,11],[234,300,9],[239,329,7.5],[242,355,6],[244,378,5],[245,398,4]],'c-kid','190,90','#1F8A4C','M-10 0L-3 8L10 -7',false,'To be',334,122);
+/* What the robot expects next: the screen, the floor past it, and no ball. It is wrong. */
+const AX=1036,AY=300,doubt=addThought(crew,706,84,[[1016,268,11],[1033,290,7]],'c-bub','1000,90','#C81E36','M-8 -8L8 8M8 -8L-8 8',true,'not to be?',872,198);
+/* Phones crop the sides of the video so the ball stays a readable size. The two watchers step in with the edges. */
+let shift=0,kshift=0;
+function crop(){
+  const v=PHONE.matches?'195 0 960 600':'170 58 1010 540';shift=PHONE.matches?-55:-20;kshift=PHONE.matches?16:0;
+  sc.svg.setAttribute('viewBox',v);cast.setAttribute('viewBox',v);
+  crew.setAttribute('transform',`translate(${shift},0)`);kids.setAttribute('transform',`translate(${kshift},0)`);
+}
+
+/* ---------- The story, as a function of time. It plays once. ---------- */
+const HOLD=.8,THINK=3,STAY=1.5;                           // the ball waits on the ramp; the two think; the reactions settle
+const tH=HOLD+HIDE,tB=tH+.3,tC=tB+.5,tO=tH+THINK,          // hidden, the baby's thought, the robot's thought, the ball moves on
+  tR=tO+ROLL.find(p=>p[1]>=BOX+BW/2-10)[0]-HIDE,tE=tO+REST-HIDE,tS=tE+STAY;   // the ball is seen again, the ball rests, the story stops
+const BLINK=[1.9,tE+1.1],KBLINK=[1.2,tB+1.9,tE+.6];   // when the robot blinks, and the baby
+const LEAD=[['A ball rolls behind a screen.'],['Is it still there?'],['Only the robot is surprised.']];
+const BODY='Video world models expect a hidden object to be gone. We call this <strong>absence bias</strong>.';
+const say=$('#say'),lead=$('#lead'),body=$('#body'),ctl=$('#ctl');
+let beat=-1,done=null;
+function render(T){
+  /* On a replay the ball fades back in on the ramp. */
+  const live=smooth(T/.4);
+  const p=at(T<tH?T-HOLD:T<tO?HIDE:HIDE+T-tO),[cx,cy]=ball(p[1],p[2],live);
+  const to=(x,y,h)=>{const dx=x-h[0],dy=y-h[1],n=Math.hypot(dx,dy)||1;return [dx/n,dy/n]};
+  /* The baby. Eyes: on the ball, a glance up at its thought, then back to where the ball will come out. It smiles when it does. */
+  const kh=[KHEAD[0]+kshift,KHEAD[1]],k1=smooth((T-tB)/.35)*(1-smooth((T-tB-1)/.4)),c0=to(cx,cy,kh),c1=to(334+kshift,167,kh),joy=smooth((T-tR)/.4);
+  kid({gx:live*mix(c0[0],c1[0],k1),gy:live*mix(c0[1],c1[1],k1),lid:KBLINK.some(b=>Math.abs(T-b)<.07)?.12:1,joy:live*(.25+.75*joy),arm:live*30*joy});
+  /* In its thought the ball rolls out from behind the screen, again and again, and stays out once it is proved right. */
+  const u=RM||T>=tR-.2?.6:Math.max(0,(T-tB-.3)%1.5)/1.5,px=mix(665,850,smooth(u/.45));
+  hope.ball(px,(px-850)/R*180/Math.PI,1-smooth((u-.86)/.14));
+  hope.g.setAttribute('opacity',(clamp((T-tB)/.12)*live).toFixed(2));
+  hope.g.setAttribute('transform',`translate(${KX},${KY}) scale(${pop((T-tB)/.4).toFixed(3)}) translate(${-KX},${-KY})`);
+  hope.mark(pop((T-tR-.05)/.3));
+  /* The robot. Eyes: on the ball, up at the thought, then straight ahead with heavy lids, then back on the ball. */
+  const s1=smooth((T-tC)/.35),s2=smooth((T-tC-1.1)/.4),s3=smooth((T-tR)/.1),j=Math.sin(Math.PI*clamp((T-tR)/.45));
+  const rh=[HEAD[0]+shift,HEAD[1]],b0=to(cx,cy,rh),b1=to(856+shift,167,rh);
+  const look=i=>live*mix(mix(mix(b0[i],b1[i],s1),0,s2),b0[i],s3);
+  const blink=BLINK.some(b=>Math.abs(T-b)<.07)?.12:1;
+  doubt.ball(850,0,0,1,T*30);
+  bot({gx:look(0),gy:look(1),lid:mix(mix(1,.5,s2),1,s3)*blink,wide:live*(s3-.35*smooth((T-tR-.9)/.8)),marks:live*s3*(1-smooth((T-tR-.6)/.5)),
+    hop:12*j,lean:5*j,arm:live*(52*pop((T-tR)/.3)-20*smooth((T-tR-.7)/.8))});
+  const w=T>tR?Math.sin((T-tR)*22)*4*Math.exp(-(T-tR)*5):0;
+  doubt.g.setAttribute('opacity',(clamp((T-tC)/.12)*live).toFixed(2));
+  doubt.g.setAttribute('transform',`translate(${AX},${AY}) rotate(${w.toFixed(2)}) scale(${pop((T-tC)/.4).toFixed(3)}) translate(${-AX},${-AY})`);
+  doubt.mark(pop((T-tR-.05)/.3));
+  const b=T<tB?0:T<tR?1:2;if(b!==beat){beat=b;lead.innerHTML=LEAD[b].map(x=>`<span>${x}</span>`).join(' ')}
+  const d=T>=tE;if(d!==done){done=d;body.innerHTML=d?BODY:''}
+}
+
+/* ---------- Wiring ---------- */
+/* The story plays once, while it is on screen and not paused, and stops on its last frame.
+   The button then replays it. With reduced motion it starts on the last frame. */
+let T=RM?tS:0,playing=!RM,seen=false,ticking=false,last=0;
+function button(){
+  const end=!playing&&T>=tE;
+  $('path',ctl).setAttribute('d',playing?'M5 4h3.5v12H5zM11.5 4H15v12h-3.5z':end?'M10 4a6 6 0 1 0 6 6h-2a4 4 0 1 1-4-4v3l4.5-4L10 1z':'M6 3.5l10 6.5-10 6.5z');
+  $('span',ctl).textContent=playing?'Pause':end?'Replay':'Play';
+}
+function frame(now){
+  if(!playing||!seen){ticking=false;return}
+  T+=Math.min(.05,(now-last)/1000);last=now;
+  if(T>=tS){T=tS;playing=false;button()}
+  render(T);requestAnimationFrame(frame);
+}
+function kick(){if(playing&&seen&&!ticking){ticking=true;last=performance.now();requestAnimationFrame(frame)}}
+ctl.addEventListener('click',()=>{playing=!playing;if(playing&&T>=tE)T=0;button();kick()});
+PHONE.addEventListener('change',()=>{buildTitle();crop();render(T)});
+buildTitle();crop();button();
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(buildTitle);
+/* Debug hook for screenshots: #t=5.2 freezes the story at 5.2 s. */
+const dbg=/^#t=([\d.]+)$/.exec(location.hash);
+if(dbg){render(+dbg[1]);return}
+render(T);
+new IntersectionObserver(([e])=>{seen=e.isIntersecting;kick()},{threshold:.4}).observe(stage);
+})();
+</script>
+<script>
+(()=>{const top=document.getElementById('top');
+new IntersectionObserver(([e])=>{const on=!e.isIntersecting;top.classList.toggle('on',on);top.inert=!on},{threshold:.12}).observe(document.querySelector('.hero'));
+const nav=document.getElementById('steps');
+if(nav){const links=[...nav.querySelectorAll('a[href^="#s"]')];nav.inert=true;
+new IntersectionObserver(([e])=>{const on=!e.isIntersecting;nav.classList.toggle('on',on);nav.inert=!on},{threshold:.12}).observe(document.querySelector('.hero'));
+links.forEach(a=>new IntersectionObserver(([e])=>{if(e.isIntersecting)links.forEach(l=>l===a?l.setAttribute('aria-current','step'):l.removeAttribute('aria-current'))},
+  {rootMargin:'-45% 0px -45% 0px'}).observe(document.querySelector(a.getAttribute('href'))))}
+const steps=[...document.querySelectorAll('.scrolly .step')];if(!steps.length)return;
+const figs=[...document.querySelectorAll('.pin .pf')];
+const show=i=>{figs.forEach((f,k)=>f.classList.toggle('on',k===i));steps.forEach((s,k)=>s.classList.toggle('on',k===i))};
+show(0);
+new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting)show(steps.indexOf(e.target))})},{rootMargin:'-48% 0px -48% 0px'}).observe&&
+steps.forEach(s=>new IntersectionObserver(es=>{if(es[0].isIntersecting)show(steps.indexOf(s))},{rootMargin:'-48% 0px -48% 0px'}).observe(s));
+})();
+</script></body>
+</html>
