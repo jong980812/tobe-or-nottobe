@@ -7,15 +7,18 @@
 <link rel="icon" type="image/svg+xml" href="favicon.svg?v=2">
 <link rel="icon" type="image/png" sizes="96x96" href="favicon.png?v=2">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400..900&display=swap" rel="stylesheet">
+<link rel="preload" href="fonts/schibsted-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
 <style>
+/* The typeface is served from this site, so it does not depend on a font server that a phone or a network may block.
+   One variable file covers every weight from 400 to 900. */
+@font-face{font-family:'Schibsted Grotesk';font-style:normal;font-weight:400 900;font-display:swap;
+  src:url(fonts/schibsted-grotesk-latin.woff2) format('woff2')}
 /* One rule for the whole page: solid ink means "it is there", a dashed outline means "not there".
-   Flat fills only. The ball is the one thing with a colour. */
+   Flat fills only. In the hero the ball is the one thing with a colour; the figures below add one colour per idea. */
 :root{
-  --ink:#15223B; --muted:#56637C; --paper:#FFFFFF; --mist:#EEF1F6; --focus:#2B6BE6;
-  --sans:'Schibsted Grotesk','Helvetica Neue','Apple SD Gothic Neo',Arial,system-ui,sans-serif;
+  --ink:#15223B; --muted:#56637C; --paper:#FFFFFF; --mist:#EDF3FE; --focus:#2B6BE6;
+  /* If the font cannot load at all, the system face comes next: unlike Helvetica Neue it has the heavy weights the headlines use. */
+  --sans:'Schibsted Grotesk',system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue','Apple SD Gothic Neo',Arial,sans-serif;
 }
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%;overflow-x:hidden}
@@ -71,6 +74,9 @@ h1,h2,h3,p{margin:0}
 .lead span{display:inline-block}   /* a narrow screen breaks the line between sentences */
 .body{font-size:clamp(16px,1.1vw,18px);line-height:1.42;margin:8px auto 0;max-width:33em;text-wrap:balance;color:#34415A}
 .body strong{color:var(--ink)}
+/* The name of the finding, on its own line and larger than the sentence that leads to it */
+.body .name{display:block;margin-top:8px;font-weight:700;font-size:clamp(21px,1.75vw,31px);line-height:1.2;letter-spacing:-.4px;color:var(--ink)}
+.body .name strong{font-weight:800}
 .body:not(:empty){animation:show .5s}
 @keyframes show{from{opacity:0}}
 
@@ -185,7 +191,7 @@ class Scene{
     const s=this.svg=S('svg',{'aria-hidden':'true',...attrs},parent),pts=[];
     for(let x=-60;x<FOOT;x+=10)pts.push(`${x} ${surf(x).toFixed(1)}`);
     const top=`M${pts.join(' L')} L${FOOT} ${FLOOR} H1300`;
-    S('path',{d:top+' V700 H-60Z',fill:'#DCE2EC'},s);if(wall)S('use',{href:'#room'},s);
+    S('path',{d:top+' V700 H-60Z',fill:'#D5E2F8'},s);if(wall)S('use',{href:'#room'},s);
     S('path',{d:top,...line},s);
     this.objs=S('g',{},s);
     S('rect',{x:BOX-BW/2,y:SLOT-BH,width:BW,height:BH,rx:6,fill:INK},s);
@@ -261,7 +267,7 @@ function addThought(parent,x,y,dots,clip,mark,fill,d,no,label,cx,w){
   S('text',{x:cx,y:y+211,class:no?'lab no':'lab','text-anchor':'middle'},g).textContent=label;
   dots.forEach(([cx,cy,r])=>S('circle',{cx,cy,r,fill:PAPER,stroke:INK,'stroke-width':W},g));
   S('rect',{x,y,width:300,height:166,rx:28,fill:PAPER,stroke:INK,'stroke-width':W},g);
-  S('rect',{x:x+14,y:y+14,width:272,height:138,rx:14,fill:'#EEF1F6'},g);
+  S('rect',{x:x+14,y:y+14,width:272,height:138,rx:14,fill:'#EDF3FE'},g);
   const mini=new Scene(S('g',{'clip-path':`url(#${clip})`},g),{x:x+14,y:y+14,width:272,height:138,viewBox:'660 386 301.2 153'});
   const badge=S('g',{},g);
   S('circle',{r:23,fill,stroke:PAPER,'stroke-width':4},badge);
@@ -297,7 +303,7 @@ const tH=HOLD+HIDE,tB=tH+.3,tC=tB+.5,tO=tH+THINK,          // hidden, the baby's
   tR=tO+ROLL.find(p=>p[1]>=BOX+BW/2-10)[0]-HIDE,tE=tO+REST-HIDE,tS=tE+STAY;   // the ball is seen again, the ball rests, the story stops
 const BLINK=[1.9,tE+1.1],KBLINK=[1.2,tB+1.9,tE+.6];   // when the robot blinks, and the baby
 const LEAD=[['A ball rolls behind a screen.'],['Is it still there?'],['Only the robot is surprised.']];
-const BODY='Video world models expect a hidden object to be gone. We call this <strong>absence bias</strong>.';
+const BODY='Video world models favor futures without the hidden object. <span class="name">We call this <strong>absence bias</strong>.</span>';
 const say=$('#say'),lead=$('#lead'),body=$('#body'),ctl=$('#ctl');
 let beat=-1,done=null;
 function render(T){

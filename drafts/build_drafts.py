@@ -7,10 +7,14 @@
 import sys, os, html
 SRC, OUT = sys.argv[1], sys.argv[2]
 SITE = sys.argv[3] if len(sys.argv) > 3 else None   # where to write the real page
-INK, ORANGE, TINT = '#15223B', '#F4683A', '#DCE2EC'
+INK, ORANGE, TINT = '#15223B', '#F4683A', '#D5E2F8'
+# One colour per idea, used the same way in every figure:
+# orange = the object (and Reappear), slate = Empty, blue = the encoder / what was seen, violet = the predictor / what is predicted,
+# green = possible or right, red = impossible or wrong.
+BLUE, VIOLET, SLATE, GREEN, RED = '#2F6FEB', '#7B57E0', '#B4C0D6', '#1F8A4C', '#C81E36'
 
 # ------------------------------------------------------------------ pictograms
-def frame(x, y, state, w=104):
+def frame(x, y, state, w=104, edge=INK, ew=2, dash=None):
     """One video frame: ground line, screen, and the ball in some state."""
     s = w / 120
     g = [f'<g transform="translate({x},{y}) scale({s:.3f})">',
@@ -21,11 +25,15 @@ def frame(x, y, state, w=104):
     if state == 'far': g.append(ball(15))
     if state == 'near': g.append(ball(34))
     if state == 'out': g.append(ball(98))
+    if state == 'half': g.append(ball(45))     # going in: the screen is drawn later, so it covers half of the ball
+    if state == 'peek': g.append(ball(77))     # coming out
+    if state == 'out2': g.append(ball(107))
     if state == 'fly': g.append(ball(96, 20) + f'<path d="M76 34Q82 22 86 20" fill="none" stroke="{INK}" stroke-width="2" stroke-dasharray="3 3"/>')
     if state == 'ghost': g.append(f'<circle cx="98" cy="46.5" r="8" fill="none" stroke="{INK}" stroke-width="2.5" stroke-dasharray="4.4 3"/>')
     if state != 'noscreen': g.append(f'<rect x="50" y="20" width="22" height="42" rx="2.5" fill="{INK}"/>')
     else: g.append(ball(60))
-    g.append(f'<rect x="1" y="1" width="118" height="74" rx="7" fill="none" stroke="{INK}" stroke-width="2"/></g>')
+    d = f' stroke-dasharray="{dash}"' if dash else ''
+    g.append(f'<rect x="1" y="1" width="118" height="74" rx="7" fill="none" stroke="{edge}" stroke-width="{ew}"{d}/></g>')
     return ''.join(g)
 
 def scenario(ctx, pos, imp, label):
@@ -47,7 +55,10 @@ def bar(x, y0, w, v, style, H, lab=None):
     h = max(2.5, v / 100 * H); y = y0 - h
     a = {'ball': f'fill="{ORANGE}" stroke="{INK}" stroke-width="2.5"', 'ink': f'fill="{INK}"',
          'line': f'fill="#fff" stroke="{INK}" stroke-width="2.5"',
-         'ghost': f'fill="none" stroke="{INK}" stroke-width="2.5" stroke-dasharray="7 4.4"'}[style]
+         'ghost': f'fill="none" stroke="{INK}" stroke-width="2.5" stroke-dasharray="7 4.4"',
+         'empty': f'fill="{SLATE}" stroke="{INK}" stroke-width="2.5"', 'enc': f'fill="{BLUE}" stroke="{INK}" stroke-width="2.5"',
+         'pred': f'fill="{VIOLET}" stroke="{INK}" stroke-width="2.5"', 'predlite': f'fill="#D9CEFA" stroke="{INK}" stroke-width="2.5"',
+         'ballghost': f'fill="#FDE3D8" stroke="{INK}" stroke-width="2.5" stroke-dasharray="7 4.4"'}[style]
     return (f'<rect x="{x:.1f}" y="{y:.1f}" width="{w}" height="{h:.1f}" rx="3" {a}/>'
             f'<text x="{x + w / 2:.1f}" y="{y - 7:.1f}" class="v">{lab or v}</text>')
 
@@ -602,7 +613,7 @@ POSTER_CSS = r"""
 /* Poster: five steps in one centred column. Each is a line of text, then its picture. */
 .post{padding-top:clamp(64px,8vw,112px);text-align:center}
 .post>.lede{margin-left:auto;margin-right:auto}
-.board{display:grid;max-width:760px;margin:clamp(64px,8vw,104px) auto 0}
+.board{display:grid;max-width:820px;margin:clamp(64px,8vw,104px) auto 0}
 /* A thin rule between steps */
 .card:not(.c5){padding:clamp(56px,7vw,92px) 0}
 .card:first-child{padding-top:0}
@@ -622,13 +633,16 @@ POSTER_CSS = r"""
 .k{display:flex;align-items:center;justify-content:center;gap:10px;font-weight:700;font-size:14px;letter-spacing:.06em;text-transform:uppercase}
 .k b{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--ink);color:var(--paper);font-size:17px;font-weight:800;letter-spacing:0}
 .card h3{font-weight:800;font-size:clamp(28px,3.2vw,44px);line-height:1.05;letter-spacing:-.03em;text-wrap:balance;margin-top:16px}
+/* Each headline is written to fit one line of the column. The fix has two stages, so it gets two short sentences, one per line. */
+.card h3 span{display:block}
 .card p{font-size:clamp(17px,1.35vw,20px);line-height:1.45;max-width:32em;margin:14px auto 0;text-wrap:pretty}
 .card .fig{margin-top:30px;padding:clamp(22px,3.4vw,44px)}
 .card .fig svg{max-width:500px;margin:0 auto}
 .card .fig .v{font-weight:800;font-size:18px;paint-order:stroke;stroke:var(--mist);stroke-width:6px;stroke-linejoin:round}   /* a value that sits on the chance line stays readable */
 .card .big{display:flex;align-items:center;justify-content:center;gap:.28em;font-weight:800;font-size:clamp(48px,6.2vw,86px);line-height:1;letter-spacing:-.035em;white-space:nowrap;margin-top:28px;max-width:none}
 .big svg{width:.72em;height:auto;flex:none;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
-.card .note{font-size:15px;line-height:1.4;margin-top:10px}
+/* What a number or a chart measures: ink, and close to the size of the body text */
+.card .note{font-size:clamp(16px,1.25vw,18.5px);line-height:1.4;margin-top:12px;color:var(--ink);font-weight:500}
 /* The fix is the one framed panel: dark text on the page colour, inside a solid ink line */
 .c5{border:2.5px solid var(--ink);border-radius:14px;padding:clamp(36px,5vw,64px) clamp(20px,4vw,48px)}
 .c5 .big+p{margin-top:10px}
@@ -647,65 +661,496 @@ POSTER_CSS = r"""
 .more details p{font-size:clamp(17px,1.3vw,19px);line-height:1.6;margin:1em auto 0;max-width:40em;text-align:left}
 @media(max-width:600px){.card .big{font-size:clamp(34px,10.5vw,48px)}}
 """
+# ---- figures of the poster
+def badge(x, y, ok, r=13):
+    d = 'M-6 0L-2 5L6 -5' if ok else 'M-5 -5L5 5M5 -5L-5 5'
+    return (f'<g transform="translate({x} {y})"><circle r="{r}" fill="{GREEN if ok else RED}"/>'
+            f'<path d="{d}" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g>')
+
+def ptile(x, y, w=64, h=46):
+    """The prediction: a dashed violet tile of tokens."""
+    n = 14; gx = (w - 3 * n) / 4; gy = (h - 2 * n) / 3
+    sq = ''.join(f'<rect x="{x + gx + (n + gx) * i:.1f}" y="{y + gy + (n + gy) * j:.1f}" width="{n}" height="{n}" rx="3" fill="{VIOLET}" opacity="{op}"/>'
+                 for (i, j), op in zip([(i, j) for j in range(2) for i in range(3)], [.45, 1, .7, .85, .5, 1]))
+    return f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="8" fill="#fff" stroke="{VIOLET}" stroke-width="2.5" stroke-dasharray="6 4"/>{sq}'
+
+def ruler(x1, y1, x2, y2, col, w=3, dash=None):
+    d = f' stroke-dasharray="{dash}"' if dash else ''
+    return (f'<path d="M{x1} {y1}L{x2} {y2}" stroke="{col}" stroke-width="{w}" stroke-linecap="round"{d}/>'
+            f'<circle cx="{x1}" cy="{y1}" r="4" fill="{col}"/><circle cx="{x2}" cy="{y2}" r="4" fill="{col}"/>')
+
+SCEN = {   # the three context frames, the possible future, the impossible future
+ 'reappear': (['far', 'near', 'hidden'], 'out', 'hidden',
+              'Reappear scenario. Context clip: a ball rolls behind a screen and is hidden when the clip ends. Possible future: the ball rolls out. '
+              'Impossible future: the ball never comes out.'),
+ 'empty': (['hidden', 'hidden', 'hidden'], 'hidden', 'out',
+           'Empty scenario. Context clip: a screen and no ball. Possible future: still no ball. Impossible future: a ball rolls out from behind the screen.')}
+def scen_fig(kind, tall=False):
+    """ToBeBench, one scenario: the context clip, the prediction, and the distance from the prediction to each of the two futures."""
+    ctx, pos, imp, lab = SCEN[kind]
+    lab += ' The model predicts the future from the context clip, and we measure the distance from that prediction to each of the two futures.'
+    G = f'style="fill:{GREEN}"'; R = f'style="fill:{RED}"'
+    if tall:
+        o = '<text x="170" y="12" class="l">Context clip</text>' + ''.join(frame(4 + 114 * i, 20, st, 104) for i, st in enumerate(ctx))
+        o += arrow(170, 93, 170, 108) + ptile(138, 116) + '<text x="128" y="144" class="l en">Prediction</text>'
+        o += ruler(150, 167, 79, 205, GREEN) + ruler(190, 167, 261, 205, RED)
+        o += f'<text x="100" y="181" class="s en" {G}>distance</text><text x="240" y="181" class="s st" {R}>distance</text>'
+        o += frame(4, 212, pos, 150, GREEN, 4) + frame(186, 212, imp, 150, RED, 4)
+        o += f'<text x="79" y="325" class="l" {G}>Possible future</text><text x="261" y="325" class="l" {R}>Impossible future</text>'
+        return f'<svg class="tallonly" viewBox="0 0 340 332" role="img" aria-label="{lab}">{o}</svg>'
+    o = '<text x="132" y="67" class="l">Context clip</text>' + ''.join(frame(90 * i, 77.4, st, 84) for i, st in enumerate(ctx))
+    o += arrow(272, 104, 294, 104) + ptile(304, 81) + '<text x="336" y="146" class="l">Prediction</text>'
+    o += ruler(373, 98, 493, 57, GREEN) + ruler(373, 110, 493, 151, RED)
+    o += f'<text x="424" y="63" class="s" text-anchor="middle" {G}>distance</text><text x="424" y="153" class="s" text-anchor="middle" {R}>distance</text>'
+    o += f'<text x="558" y="12" class="l" {G}>Possible future</text>' + frame(500, 18, pos, 116, GREEN, 4)
+    o += f'<text x="558" y="111" class="l" {R}>Impossible future</text>' + frame(500, 117, imp, 116, RED, 4)
+    return f'<svg class="wideonly" viewBox="-2 0 622 194" role="img" aria-label="{lab}">{o}</svg>'
+
+def picks():
+    """Step 1. In both scenarios the prediction is closer to the future without the object.
+       The markup is the finished picture. The script PK_JS replays how it gets there: the prediction starts halfway between the two futures and ends at the nearer one."""
+    o = []; w = 96; h = w * 76 / 120; yp, yi = 30, 118; mid = (yp + yi + h) / 2
+    for ox, kind, name, col, ok in [(4, 'reappear', 'Reappear', ORANGE, False), (250, 'empty', 'Empty', SLATE, True)]:
+        _, pos, imp, _ = SCEN[kind]; near_pos = ok          # the future without the object is the possible one only in Empty
+        fx = ox + 98; cy = (yp if near_pos else yi) + h / 2; far = (yi if near_pos else yp) + h / 2; sgn = 8 if near_pos else -8
+        x1, x2 = ox + 58, fx - 7
+        fut = lambda y, st, c, t: frame(fx, y, st, w, c, 4) + f'<text x="{fx + w / 2}" y="{y + h + 16:.1f}" class="l" style="fill:{c}">{t}</text>'
+        P, I = fut(yp, pos, GREEN, 'Possible'), fut(yi, imp, RED, 'Impossible')
+        dot = lambda cls, x, y, op='': f'<circle class="{cls}" cx="{x}" cy="{y:.1f}" r="4" fill="{INK}"{op}/>'
+        o.append(f'<rect x="{ox}" y="3" width="12" height="12" rx="3" fill="{col}" stroke="{INK}" stroke-width="2"/><text x="{ox + 19}" y="14" class="t st">{name}</text>')
+        o.append(f'<g class="pk" data-dy="{mid - cy:.1f}" data-s="{sgn}" data-cy="{cy:.1f}" data-b="{fx + w + 21} {cy:.1f}">'
+                 + (P if near_pos else I) + f'<g class="pk-far" opacity=".4">{I if near_pos else P}</g>'
+                 + f'<line class="pk-fl" x1="{x1}" y1="{cy + sgn:.1f}" x2="{x2}" y2="{far:.1f}" stroke="{INK}" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="2 5" opacity=".55"/>'
+                 + dot('pk-fc', x1, cy + sgn, ' opacity=".55"') + dot('pk-fe', x2, far, ' opacity=".55"')
+                 + f'<line class="pk-nl" x1="{x1}" y1="{cy:.1f}" x2="{x2}" y2="{cy:.1f}" stroke="{INK}" stroke-width="4.5" stroke-linecap="round"/>'
+                 + dot('pk-nc', x1, cy) + dot('pk-ne', x2, cy)
+                 + f'<g class="pk-t">{ptile(ox, cy - 21, 54, 42)}<text x="{ox + 27}" y="{cy + 40:.1f}" class="l">Prediction</text></g>'
+                 + f'<g class="pk-b">{badge(fx + w + 21, cy, ok)}</g></g>')
+    return ('<svg class="msvg" viewBox="0 0 474 210" role="img" aria-label="Which future the prediction is closer to. Reappear: it is closer to the impossible future, '
+            'in which the ball never comes out, so the model is wrong. Empty: it is closer to the possible future, in which there is still no ball, '
+            f'so the model is right. In both scenarios it is the future without the object.">{"".join(o)}</svg>')
+
+PK_JS = r"""<script>
+/* Step 1 as a loop. In each scenario the prediction appears halfway between the two futures, with a distance to each.
+   Then it settles next to the nearer one, the other fades, and the verdict appears. Reappear first, then Empty.
+   With reduced motion, or without this script, the finished picture is shown. */
+(()=>{const fig=document.getElementById('pk');if(!fig)return;
+const btn=fig.querySelector('.ov-ctl'),RM=matchMedia('(prefers-reduced-motion: reduce)').matches,T=9.6,END=7.8;
+const cl=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),ease=u=>{u=cl(u);return u*u*(3-2*u)},back=u=>{u=cl(u);return 1+2.4*(u-1)**3+1.4*(u-1)**2};
+const set=(e,o)=>{for(const k in o)e.setAttribute(k,typeof o[k]==='number'?o[k].toFixed(2):o[k])};
+const ps=[...fig.querySelectorAll('.pk')].map((g,i)=>{const q=c=>g.querySelector('.pk-'+c),d=g.dataset;
+  return {t0:.4+3*i,dy:+d.dy,s:+d.s,cy:+d.cy,bc:d.b.split(' ').map(Number),t:q('t'),far:q('far'),nl:q('nl'),nc:q('nc'),ne:q('ne'),fl:q('fl'),fc:q('fc'),fe:q('fe'),b:q('b')}});
+function draw(t){const out=1-cl((t-8.8)/.5);
+  for(const p of ps){const a=cl((t-p.t0)/.4)*out,u=ease((t-p.t0-1.1)/1),y=p.cy+p.dy*(1-u),fy=y+p.s*u,fo=a*(1-.45*u),k=.5+.5*back((t-p.t0-2.15)/.35);
+    set(p.t,{transform:`translate(0 ${(p.dy*(1-u)).toFixed(1)})`,opacity:a});
+    set(p.nl,{y1:y,'stroke-width':2.2+2.3*u,opacity:a});set(p.nc,{cy:y,opacity:a});set(p.ne,{opacity:a});
+    set(p.fl,{y1:fy,'stroke-width':2.2-.4*u,'stroke-dasharray':u>.55?'2 5':'none',opacity:fo});set(p.fc,{cy:fy,opacity:fo});set(p.fe,{opacity:fo});
+    set(p.far,{opacity:1-.6*u*out});
+    set(p.b,{opacity:cl((t-p.t0-2.15)/.2)*out,transform:`translate(${p.bc[0]} ${p.bc[1]}) scale(${k.toFixed(3)}) translate(${-p.bc[0]} ${-p.bc[1]})`})}}
+let t=RM?END:0,on=!RM,seen=false,run=false,last=0;
+function tick(now){if(!on||!seen){run=false;return}t=(t+Math.min(.05,(now-last)/1000))%T;last=now;draw(t);requestAnimationFrame(tick)}
+function go(){btn.textContent=on?'Pause':'Play';if(on&&seen&&!run){run=true;last=performance.now();requestAnimationFrame(tick)}}
+btn.addEventListener('click',()=>{on=!on;go()});
+new IntersectionObserver(([e])=>{seen=e.isIntersecting;go()},{threshold:.3}).observe(fig);
+draw(t);go()})();
+</script>"""
+
+def dt(*items):
+    """Details that are not needed to follow the story: closed by default, behind a button."""
+    return ('<details class="dt"><summary><span class="dt-o">Show details</span><span class="dt-c">Hide details</span></summary><ul>'
+            + ''.join(f'<li>{x}</li>' for x in items) + '</ul></details>')
+
+def bench():
+    """ToBeBench as its own section: what the data is, before any result. One row per scenario."""
+    row = lambda n, kind, name, sw, text: (
+        f'<article class="sc"><div class="txt"><span class="sn">Scenario {n}</span><h3><i class="sw {sw}"></i>{name}</h3>{text}</div>'
+        f'<div class="fig">{scen_fig(kind)}{scen_fig(kind, True)}</div></article>')
+    return ('<section class="bench" aria-labelledby="bench"><h2 class="sec" id="bench">ToBeBench, our diagnostic benchmark</h2>'
+            '<p class="lede">The data we test on. Two scenarios, scored separately.</p><div class="scn">'
+            + row(1, 'reappear', 'Reappear', 'ball',
+                  '<p>An object is hidden when the context clip ends.</p>'
+                  '<p><b class="g">Possible:</b> it comes back. <b class="r">Impossible:</b> it never does.</p>')
+            + row(2, 'empty', 'Empty', 'empty',
+                  '<p>The context clip has no object.</p>'
+                  '<p><b class="g">Possible:</b> the scene stays empty. <b class="r">Impossible:</b> an object appears.</p>')
+            + '</div>'
+            + dt('Every sample is one context clip with two futures, one possible and one impossible. The two share the same context.',
+                 'The model is right when its prediction is closer to the possible future. Chance is 50%.',
+                 'In Reappear, the object is visible earlier in the context and fully hidden in its final frame.',
+                 'Four parts: ToBeSyn-P (primitive shapes), ToBeSyn-R (realistic objects), ToBeReal (natural videos) and ToBeRobot (simulated robot manipulation). '
+                 'Each has both scenarios.')
+            + '</section>')
+
+def overview(tall=False):
+    """Between steps 1 and 2, as a short loop: a clip plays, its frames go into the encoder and come out as context tokens,
+       the predictor takes those and puts out the tokens of the future. The script OV_JS moves the parts; this only places them.
+       Each moving part carries where it starts (data-a) and where it ends (data-b), so one script drives both layouts."""
+    lab = ('V-JEPA 2 has two parts. The encoder turns the input video into context tokens. The predictor takes the context tokens and predicts '
+           'the tokens of the future. The prediction is made in latent space, as tokens and not as pixels.')
+    def clip(x, y, w):      # the input video: the same scene as everywhere else, with a ball that the script rolls behind the screen
+        k = w / 120
+        return (f'<g transform="translate({x} {y}) scale({k:.4f})"><rect width="120" height="76" rx="8" fill="#fff"/>'
+                f'<path d="M1 56H119V68a7 7 0 0 1-7 7H8a7 7 0 0 1-7-7Z" fill="{TINT}"/><path d="M1 56H119" stroke="{INK}" stroke-width="2"/>'
+                f'<circle class="ov-ball" cx="15" cy="46.5" r="8" fill="{ORANGE}" stroke="{INK}" stroke-width="2"/>'
+                f'<rect x="50" y="20" width="22" height="42" rx="2.5" fill="{INK}"/>'
+                f'<rect x="1" y="1" width="118" height="74" rx="7" fill="none" stroke="{INK}" stroke-width="{2.5 / k:.2f}"/></g>'
+                f'<rect x="{x}" y="{y + w * 76 / 120 + 9:.1f}" width="{w}" height="5" rx="2.5" fill="{INK}" opacity=".14"/>'
+                f'<rect class="ov-bar" data-w="{w}" x="{x}" y="{y + w * 76 / 120 + 9:.1f}" width="0" height="5" rx="2.5" fill="{INK}"/>')
+    def box(cls, x, y, w, h, col, t):
+        return (f'<g class="{cls}" data-c="{x + w / 2} {y + h / 2}"><rect x="{x}" y="{y}" width="{w}" height="{h}" rx="14" fill="{col}" stroke="{INK}" stroke-width="2.5"/>'
+                f'<text x="{x + w / 2}" y="{y + h / 2 + (7 if not tall else 6)}" class="m">{t}</text></g>')
+    def toks(cls, xs, y, w, h, col, tint, pred):
+        d = ' stroke-dasharray="7 5"' if pred else ''
+        slot = ''.join(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="6" fill="none" stroke="{col}" stroke-width="2" opacity=".28"{d}/>' for x in xs)
+        return slot + ''.join(f'<rect class="{cls}" data-c="{x + w / 2} {y + h / 2}" x="{x}" y="{y}" width="{w}" height="{h}" rx="6" fill="{tint}" '
+                              f'stroke="{col}" stroke-width="3"{d}/>' for x in xs)
+    dots = lambda cls, n, a, b, col: ''.join(f'<circle class="{cls}" data-a="{a[0]} {a[1]}" data-b="{b[0]} {b[1]}" r="5.5" fill="{col}" opacity="0"/>' for _ in range(n))
+    chips = lambda a, b: ''.join(f'<g class="ov-chip" data-a="{a[0]} {a[1]}" data-b="{b[0]} {b[1]}" opacity="0">{frame(0, 0, st, 46)}</g>'
+                                 for st in ['far', 'near', 'half', 'hidden'])
+    if tall:
+        tx = [38 + 68 * i for i in range(4)]
+        o = clip(55, 8, 230) + '<text x="170" y="188" class="l">Input video (context clip)</text>' + arrow(170, 198, 170, 216)
+        o += chips((147, 150), (147, 240)) + box('ov-enc', 80, 226, 180, 56, BLUE, 'Encoder') + arrow(170, 290, 170, 308)
+        o += dots('ov-d1', 4, (170, 286), (170, 314), BLUE) + toks('ov-tok', tx, 318, 60, 26, BLUE, '#DCE8FF', False)
+        o += '<text x="170" y="368" class="l">Context tokens (what it saw)</text>' + arrow(170, 378, 170, 396)
+        o += dots('ov-d2', 3, (170, 374), (170, 402), BLUE) + box('ov-pred', 80, 406, 180, 56, VIOLET, 'Predictor') + arrow(170, 470, 170, 488)
+        o += dots('ov-d3', 4, (170, 466), (170, 494), VIOLET) + toks('ov-fut', tx, 498, 60, 26, VIOLET, '#EAE3FD', True)
+        o += ('<text x="170" y="548" class="l">Future tokens (what it predicts)</text>'
+              '<text x="170" y="568" class="s" text-anchor="middle">Predicted in latent space: tokens, not pixels.</text>')
+        return f'<svg class="tallonly ov" viewBox="0 0 340 576" role="img" aria-label="{lab}">{o}</svg>'
+    c = [520 + 34 * i for i in range(4)]; f = [888 + 34 * i for i in range(4)]
+    o = clip(0, 81, 250) + arrow(268, 160, 320, 160) + chips((228, 145.5), (350, 145.5)) + box('ov-enc', 330, 114, 140, 92, BLUE, 'Encoder')
+    o += arrow(482, 160, 510, 160) + dots('ov-d1', 4, (476, 160), (518, 160), BLUE) + toks('ov-tok', c, 118, 26, 84, BLUE, '#DCE8FF', False)
+    o += arrow(660, 160, 688, 160) + dots('ov-d2', 3, (654, 160), (696, 160), BLUE) + box('ov-pred', 698, 114, 140, 92, VIOLET, 'Predictor')
+    o += arrow(850, 160, 878, 160) + dots('ov-d3', 4, (844, 160), (886, 160), VIOLET) + toks('ov-fut', f, 118, 26, 84, VIOLET, '#EAE3FD', True)
+    o += ('<text x="125" y="284" class="l">Input video</text><text x="125" y="305" class="s" text-anchor="middle">(context clip)</text>'
+          '<text x="583" y="284" class="l">Context tokens</text><text x="583" y="305" class="s" text-anchor="middle">(what it saw)</text>'
+          '<text x="951" y="284" class="l">Future tokens</text><text x="951" y="305" class="s" text-anchor="middle">(what it predicts)</text>'
+          f'<path d="M0 58V50H250V58" fill="none" stroke="{INK}" stroke-width="1.5" opacity=".5"/><text x="125" y="38" class="s" text-anchor="middle">pixels</text>'
+          f'<path d="M520 58V50H1016V58" fill="none" stroke="{INK}" stroke-width="1.5" opacity=".5"/>'
+          '<text x="768" y="38" class="s" text-anchor="middle">latent space: tokens, not pixels</text>')
+    return f'<svg class="wideonly ov" viewBox="-4 14 1026 300" role="img" aria-label="{lab}">{o}</svg>'
+
+OV_JS = r"""<script>
+/* The V-JEPA 2 loop. One clock, about nine seconds: the clip plays and its frames go into the encoder, context tokens come out,
+   they go into the predictor, future tokens come out, everything holds, then it starts again.
+   With reduced motion it shows the finished picture and does not move. */
+(()=>{const fig=document.getElementById('ov');if(!fig)return;
+const btn=fig.querySelector('.ov-ctl'),RM=matchMedia('(prefers-reduced-motion: reduce)').matches,T=9.4,END=7.6;
+const cl=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),ease=u=>{u=cl(u);return u*u*(3-2*u)},back=u=>{u=cl(u);return 1+2.4*(u-1)**3+1.4*(u-1)**2};
+const bell=u=>u<=0||u>=1?0:Math.min(1,u*5,(1-u)*5),bump=(x,d)=>x>0&&x<d?Math.sin(Math.PI*x/d):0,pt=s=>s.split(' ').map(Number);
+const sets=[...fig.querySelectorAll('svg.ov')].map(svg=>{const q=s=>[...svg.querySelectorAll(s)],ab=e=>[pt(e.dataset.a),pt(e.dataset.b)],c=e=>pt(e.dataset.c);
+  return {svg,ball:q('.ov-ball')[0],bar:q('.ov-bar')[0],chips:q('.ov-chip').map(e=>[e,...ab(e)]),enc:q('.ov-enc').map(e=>[e,c(e)])[0],pred:q('.ov-pred').map(e=>[e,c(e)])[0],
+    tok:q('.ov-tok').map(e=>[e,c(e)]),fut:q('.ov-fut').map(e=>[e,c(e)]),d1:q('.ov-d1').map(e=>[e,...ab(e)]),d2:q('.ov-d2').map(e=>[e,...ab(e)]),d3:q('.ov-d3').map(e=>[e,...ab(e)])}});
+const at=(e,c,k)=>e.setAttribute('transform',`translate(${c[0]} ${c[1]}) scale(${k.toFixed(3)}) translate(${-c[0]} ${-c[1]})`);
+const fly=([e,a,b],u,k=1)=>{const v=ease(u);e.setAttribute(e.tagName==='g'?'transform':'cx',e.tagName==='g'?`translate(${(a[0]+(b[0]-a[0])*v).toFixed(1)} ${(a[1]+(b[1]-a[1])*v).toFixed(1)})`:(a[0]+(b[0]-a[0])*v).toFixed(1));
+  if(e.tagName!=='g')e.setAttribute('cy',(a[1]+(b[1]-a[1])*v).toFixed(1));e.setAttribute('opacity',(bell(u)*k).toFixed(2))};
+const pop=([e,c],u,out)=>{e.setAttribute('opacity',(cl(u*1.6)*out).toFixed(2));at(e,c,.6+.4*back(u))};
+function draw(t){const out=1-cl((t-8.5)/.5),C0=i=>.45+.72*i;
+  for(const s of sets){if(!s.svg.getClientRects().length)continue;                 // only the layout that is on screen
+    s.ball.setAttribute('cx',(15+46*ease(t/2.9)).toFixed(1));s.ball.setAttribute('opacity',(cl(t/.3)*out).toFixed(2));
+    s.bar.setAttribute('width',(s.bar.dataset.w*cl(t/2.9)).toFixed(1));s.bar.setAttribute('opacity',out.toFixed(2));
+    let e=0;s.chips.forEach((c,i)=>{fly(c,(t-C0(i))/.72);e+=bump(t-C0(i)-.55,.4)});at(s.enc[0],s.enc[1],1+.045*e);
+    s.d1.forEach((d,i)=>fly(d,(t-C0(i)-.72)/.34));s.tok.forEach((k,i)=>pop(k,(t-C0(i)-1)/.34,out));
+    s.d2.forEach((d,i)=>fly(d,(t-4.05-.2*i)/.42));
+    let p=bump(t-4.4,.5);s.d3.forEach((d,i)=>{fly(d,(t-4.8-.42*i)/.34);p+=.6*bump(t-4.75-.42*i,.3)});at(s.pred[0],s.pred[1],1+.045*p);
+    s.fut.forEach((k,i)=>pop(k,(t-5.1-.42*i)/.34,out))}}
+let t=RM?END:0,on=!RM,seen=false,run=false,last=0;
+function tick(now){if(!on||!seen){run=false;return}t=(t+Math.min(.05,(now-last)/1000))%T;last=now;draw(t);requestAnimationFrame(tick)}
+function go(){btn.textContent=on?'Pause':'Play';if(on&&seen&&!run){run=true;last=performance.now();requestAnimationFrame(tick)}}
+btn.addEventListener('click',()=>{on=!on;go()});
+addEventListener('resize',()=>draw(t));
+new IntersectionObserver(([e])=>{seen=e.isIntersecting;go()},{threshold:.2}).observe(fig);
+draw(t);go()})();
+</script>"""
+
+FW = 58; FH = FW * 76 / 120   # the small frames of steps 3 and 4
+
+def levels(roll=False):
+    """Steps 3 and 4, on three levels that share their columns: the video, its tokens, and the predictor's attention to each context block.
+       Step 3 (single pass): the object tokens are in the first two context blocks, but the attention peaks on the final block, and the future has no object.
+       Step 4 (rollout): the future is predicted one block at a time, the attention is even across the context, and the object is back.
+       The attention bars are a drawing of the shape. The values the paper gives (Section 4.4) are in the details under each figure."""
+    cx = [0, 63, 126]; fx = [228, 291, 354]; fy = 22; ty = 86; base = 176
+    o = [] if roll else [f'<rect x="{cx[2] - 5}" y="{fy - 6}" width="{FW + 10}" height="{base + 18 - fy + 6}" rx="9" fill="{VIOLET}" opacity=".13"/>']   # the final block, down all three levels
+    o += [frame(x, fy, st, FW) for x, st in zip(cx, ['far', 'near', 'hidden'])]
+    o += ([frame(x, fy, st, FW, VIOLET, 4.5) for x, st in zip(fx, ['peek', 'out', 'out2'])] if roll else [frame(x, fy, 'ghost', FW, VIOLET, 4.5, '9 6') for x in fx])
+    if roll:      # the order in which the future blocks are predicted
+        o += [f'<circle cx="{x + 3}" cy="{fy + 2}" r="9" fill="{VIOLET}"/><text x="{x + 3}" y="{fy + 6.3}" class="l" style="fill:#fff;font-size:12px">{i + 1}</text>' for i, x in enumerate(fx)]
+    o.append('<text x="92" y="9" class="l">Context blocks</text><text x="320" y="9" class="l">Future blocks</text>'
+             + ''.join(f'<text x="{x + FW / 2}" y="{fy + FH + 14:.1f}" class="s{" hid" if i == 2 else ""}" text-anchor="middle">{t}</text>'
+                       for i, (x, t) in enumerate(zip(cx, ['visible', 'visible', 'hidden'])))
+             + f'<text x="320" y="{fy + FH + 14:.1f}" class="s" text-anchor="middle">{"rolled out one at a time" if roll else "all predicted in a single pass"}</text>')
+    def toks(x, obj=None, pred=False):      # one block of tokens: three by two, under its frame
+        col, tint, d = (VIOLET, '#EAE3FD', ' stroke-dasharray="4 3"') if pred else (BLUE, '#DCE8FF', '')
+        return ''.join(f'<rect x="{x + 3 + 19 * c}" y="{ty + 19 * r}" width="14" height="14" rx="3" '
+                       + (f'fill="{ORANGE}" stroke="{INK}" stroke-width="1.8"{d}/>' if (c, r) == obj else f'fill="{tint}" stroke="{col}" stroke-width="1.8"{d}/>')
+                       for r in range(2) for c in range(3))
+    o += [toks(x, ob) for x, ob in zip(cx, [(0, 1), (1, 1), None])]
+    o += [toks(x, ob, True) for x, ob in zip(fx, [(1, 1), (2, 1), (2, 1)] if roll else [None] * 3)]
+    o.append(f'<path d="M221 {ty + 16.5}H195M203 {ty + 9.5}L194 {ty + 16.5}L203 {ty + 23.5}" fill="none" stroke="{VIOLET}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>')
+    if roll:      # each predicted block is fed back in to predict the next
+        for i in range(2):
+            a, b = fx[i] + FW / 2 + 5, fx[i + 1] + FW / 2 - 5
+            o.append(f'<path d="M{a} {ty + 37}C{a} {ty + 52} {b} {ty + 52} {b} {ty + 39}M{b - 5} {ty + 45}L{b} {ty + 38.5}L{b + 5} {ty + 45}" fill="none" stroke="{VIOLET}" '
+                     'stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>')
+    for i, (x, h) in enumerate(zip(cx, [20, 20, 20] if roll else [6, 8, 42])):      # attention to each context block: a drawing of its shape, with words and not values
+        o.append(f'<rect x="{x + 14}" y="{base - h}" width="30" height="{h}" rx="2.5" fill="{VIOLET}" stroke="{INK}" stroke-width="1.8"/>'
+                 + ('' if roll else f'<text x="{x + FW / 2}" y="{base + 14}" class="s{" hid" if i == 2 else ""}" text-anchor="middle">{"peak" if i == 2 else "low"}</text>'))
+    if roll: o.append(f'<text x="92" y="{base + 14}" class="s" text-anchor="middle">no peak on the final block</text>')
+    ly = base - (35 if roll else 41)
+    o.append(f'<path d="M-2 {base}H186" stroke="{INK}" stroke-width="2" stroke-linecap="round"/>'
+             f'<rect x="228" y="{ly}" width="11" height="11" rx="2.5" fill="{ORANGE}" stroke="{INK}" stroke-width="1.8"/>'
+             f'<text x="246" y="{ly + 10}" class="s">object tokens</text>'
+             f'<rect x="228" y="{ly + 22}" width="11" height="11" rx="2.5" fill="{VIOLET}" stroke="{INK}" stroke-width="1.8"/>'
+             f'<text x="246" y="{ly + 32}" class="s">predictor attention</text>')
+    lab = ('Three rows with the same columns. Top, the video: the ball is visible in the first two context blocks and hidden behind the screen in the final one. '
+           + ('The three future blocks are rolled out one at a time, and the ball comes out from behind the screen. Middle, the tokens: the object tokens are in the first two '
+              'context blocks and in the predicted future blocks, and each predicted block is fed back in to predict the next. Bottom, the predictor’s attention to the '
+              'object’s location in each context block: even, with no peak on the final block.' if roll else
+              'The three future blocks are all predicted in a single pass, and have no ball. Middle, the tokens: the object tokens are in the first two context blocks. '
+              'Bottom, the predictor’s attention to the object’s location in each context block: low on the first two, with its peak on the final block.'))
+    return f'<svg class="msvg asvg" viewBox="-8 -4 428 {base + 24}" role="img" aria-label="{lab}">{"".join(o)}</svg>'
+
+single_pass = lambda: levels()
+rollout = lambda: levels(True)
+
+def task_fig():
+    """Above step 1. The test, with a real clip: context in, prediction out, then the distance to a possible and an impossible future."""
+    vid = lambda k, lab: (f'<video data-k="{k}" muted playsinline preload="metadata" poster="videos/tobereal_ball_{k}.jpg" aria-label="{lab}">'
+                          f'<source src="videos/tobereal_ball_{k}.mp4" type="video/mp4"></video>')
+    grid = ''.join(f'<i style="opacity:{a}"></i>' for a in [.35, .8, .55, 1, .45, .7, .9, .4, .6, 1, .5, .75, .65, .45, .85, .55, .95, .6])
+    return ('<div class="tk" id="tk" data-phase="0">'
+            '<div class="tk-c"><p><b>The model watches a context clip.</b></p>'
+            f'<div class="pic"><figure>{vid("ctx", "Context clip: a ball rolls behind a basket and is hidden when the clip ends.")}<figcaption>Context clip</figcaption></figure></div></div>'
+            '<div class="tk-m"><p><b>It predicts what comes next, as pixels or tokens.</b></p>'
+            f'<div class="pic"><span class="wm">World model</span><span class="dn" aria-hidden="true"></span><span class="pr" aria-hidden="true">{grid}</span>'
+            '<span class="cap">Predicted future</span></div></div>'
+            '<div class="tk-f"><p><b>We compare the prediction with two real futures.</b></p>'
+            f'<div class="pic"><figure class="pos">{vid("pos", "Possible future: the ball rolls out on the other side of the basket.")}<figcaption>Possible future</figcaption></figure>'
+            f'<figure class="imp">{vid("imp", "Impossible future: the ball never comes out.")}<figcaption>Impossible future</figcaption></figure>'
+            '<p class="rule"><em>Right when</em><span class="pos">distance to possible</span><b aria-label="is smaller than">&lt;</b>'
+            '<span class="imp">distance to impossible</span></p></div></div>'
+            '<button class="tk-ctl" type="button">Pause</button></div>')
+
+POSTER2_CSS = r"""
+/* Colour. One colour per idea, the same in every figure. */
+:root{--ball:#F4683A;--blue:#2F6FEB;--violet:#7B57E0;--slate:#B4C0D6;--yes:#1F8A4C;--no:#C81E36}
+.sw.empty{background:var(--slate)}.sw.enc{background:var(--blue)}.sw.pred{background:var(--violet)}
+/* The step label is a filled pill, the same shape as the current step in the navigation at the bottom.
+   It differs from the headline below it in form, not only in size. */
+.k,.card .k{width:fit-content;gap:11px;padding:7px 20px 7px 7px;border-radius:99px;background:var(--ink);color:var(--paper);
+  font-weight:700;font-size:clamp(19px,1.9vw,24px);line-height:1;letter-spacing:-.01em;text-transform:none}
+.k b{width:clamp(34px,3vw,40px);height:clamp(34px,3vw,40px);background:var(--paper);color:var(--ink);font-size:clamp(18px,1.8vw,22px)}
+.card.mid .k{padding:9px 18px;background:none;color:var(--ink);border:2px solid var(--ink)}
+.card h3{margin-top:22px}
+.card .fig svg.msvg{max-width:600px}
+/* Step 3 has the same frames as step 4 at the same scale, and is a little wider. On a phone its labels are set larger so they stay readable. */
+.card .fig svg.asvg{max-width:650px}
+@media(max-width:760px){.fig svg.asvg .s{font-size:14.5px}.fig svg.asvg .l{font-size:15px}}
+/* The V-JEPA 2 loop is the one figure that is wider than the column */
+.card.mid{min-width:0}
+.card.mid .fig{position:relative;width:max(100%,min(1080px,100vw - 2*clamp(20px,4vw,64px) - 12px));margin-left:50%;transform:translateX(-50%);padding:clamp(30px,3.6vw,52px) clamp(20px,3.6vw,52px)}
+.card .fig svg.ov{max-width:none}
+.card .fig svg.ov.tallonly{max-width:360px}
+.fig svg.ov.wideonly .l{font-size:18px}.fig svg.ov.wideonly .s{font-size:15px}.fig svg.ov.wideonly .m{font-size:22px}
+.fig svg.ov.tallonly .m{font-size:18px}
+.fig.reel{position:relative}
+@media(max-width:760px){.fig.reel{padding-top:54px}}
+.ov-ctl{position:absolute;right:12px;top:12px;min-height:32px;padding:0 12px;border:1.5px solid var(--ink);border-radius:9px;background:var(--paper);font-weight:600;font-size:14px;line-height:1}
+@media(hover:hover){.ov-ctl:hover{background:var(--ink);color:var(--paper)}}
+.big .was{color:#9AA6BC}
+.fig .hid{font-weight:700}
+.big svg{color:var(--ball)}
+/* The test, above the five steps: three columns, each a sentence and then its picture. */
+.test{padding-top:clamp(64px,8vw,112px)}
+.test .sec,.test .lede{text-align:center;margin-left:auto;margin-right:auto}
+.tk{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.58fr) minmax(0,1.34fr);grid-template-rows:auto auto;
+  gap:18px clamp(40px,5vw,64px);max-width:1120px;margin:clamp(36px,4.5vw,56px) auto 0;padding:clamp(20px,2.6vw,34px);background:var(--mist);border-radius:14px}
+.tk>div{display:grid;grid-template-rows:subgrid;grid-row:span 2;position:relative}
+.tk>div>p{font-size:clamp(16px,1.25vw,18px);line-height:1.4;text-wrap:pretty}
+.tk b{font-weight:700}
+.tk .pic{position:relative;align-self:start}
+.tk figure{margin:0}
+.tk video{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;border-radius:10px;border:2.5px solid var(--ink);background:#fff;transition:opacity .25s}
+.tk figcaption,.tk .cap{display:block;font-weight:700;font-size:14.5px;line-height:1.2;margin-top:8px;text-align:center}
+/* An arrow in the gap before the second and the third column, level with the middle of the first video */
+.tk>div+div .pic::before{content:"";position:absolute;right:calc(100% + 13px);top:clamp(40px,7vw,86px);width:clamp(16px,2.4vw,36px);height:14px;
+  background:linear-gradient(var(--ink),var(--ink)) 0 50%/calc(100% - 3px) 3px no-repeat}
+.tk>div+div .pic::after{content:"";position:absolute;right:calc(100% + 15px);top:calc(clamp(40px,7vw,86px) + 2px);width:8px;height:8px;border:solid var(--ink);border-width:3px 3px 0 0;transform:rotate(45deg)}
+.tk-m .pic{display:flex;flex-direction:column;align-items:center}
+.wm{display:block;width:100%;font-weight:700;font-size:16px;line-height:1;text-align:center;color:#fff;background:var(--ink);border-radius:10px;padding:15px 6px}
+.dn{width:3px;height:18px;background:var(--ink);margin:4px 0 9px;position:relative}
+.dn::after{content:"";position:absolute;left:-4px;bottom:-3px;width:8px;height:8px;border:solid var(--ink);border-width:0 3px 3px 0;transform:rotate(45deg)}
+.pr{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;width:100%;padding:8px;background:#fff;border:2.5px dashed var(--violet);border-radius:10px}
+.pr i{aspect-ratio:1;border-radius:3px;background:var(--violet)}
+.tk-f .pic{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px}
+.tk .pos video{border-color:var(--yes);border-width:4px}.tk .imp video{border-color:var(--no);border-width:4px}
+.tk .pos figcaption{color:var(--yes)}.tk .imp figcaption{color:var(--no)}
+.tk[data-phase="0"] .tk-f video{opacity:.5}
+.rule{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 9px;font-weight:700;font-size:14.5px;line-height:1;margin-top:6px}
+.rule span{padding:8px 11px;border-radius:99px;color:#fff}
+.rule .pos{background:var(--yes)}.rule .imp{background:var(--no)}
+.rule b{font-size:20px;font-weight:800}
+.rule em{font-style:normal;flex-basis:100%;text-align:center;font-size:15.5px}
+.tk-ctl{position:absolute;right:clamp(20px,2.6vw,34px);bottom:calc(100% + 8px);min-height:34px;padding:0 13px;border:1.5px solid var(--ink);border-radius:9px;background:var(--paper);font-weight:600;font-size:14px;line-height:1}
+@media(hover:hover){.tk-ctl:hover{background:var(--ink);color:var(--paper)}}
+/* ToBeBench: one row per scenario. Words on the left, the picture on the right. */
+.bench{padding-top:clamp(84px,10vw,150px)}
+.bench .sec,.bench .lede{text-align:center;margin-left:auto;margin-right:auto}
+.bench .sec{max-width:14em;text-wrap:balance}
+.scn{display:grid;gap:clamp(16px,2vw,24px);max-width:1120px;margin:clamp(36px,4.5vw,56px) auto 0}
+.sc{display:grid;grid-template-columns:minmax(0,.5fr) minmax(0,1fr);gap:clamp(20px,3.6vw,52px);align-items:center;background:var(--mist);border-radius:14px;padding:clamp(20px,2.8vw,36px)}
+.sn{display:inline-block;font-weight:700;font-size:14.5px;line-height:1;border:1.5px solid var(--ink);border-radius:99px;padding:7px 12px;background:var(--paper)}
+.sc h3{display:flex;align-items:center;gap:12px;font-weight:800;font-size:clamp(30px,3.4vw,46px);line-height:1;letter-spacing:-.03em;margin-top:14px}
+.sc h3 .sw{flex:none;width:.55em;height:.55em;border-width:2.5px;border-radius:5px}
+.sc .txt p{font-size:clamp(17px,1.35vw,20px);line-height:1.4;margin-top:12px;max-width:22em}
+.sc .txt .g{color:var(--yes)}.sc .txt .r{color:var(--no)}
+.sc .fig{background:none;padding:0;border-radius:0}
+.sc .fig svg.wideonly{max-width:640px;margin:0 auto}
+.sc .fig svg.tallonly{max-width:360px;margin:0 auto}
+.bench>.dt{text-align:center;margin-top:22px}
+/* Details: closed by default. The button says what it will do. */
+.dt{margin-top:20px}
+.dt summary{display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-weight:600;font-size:14.5px;line-height:1;padding:10px 14px 10px 12px;border:1.5px solid var(--ink);border-radius:9px;list-style:none;background:var(--paper)}
+.dt summary::-webkit-details-marker{display:none}
+.dt summary::before{content:"";width:11px;height:11px;background:linear-gradient(currentColor,currentColor) 50%/100% 2px no-repeat,linear-gradient(currentColor,currentColor) 50%/2px 100% no-repeat}
+.dt[open] summary::before{background:linear-gradient(currentColor,currentColor) 50%/100% 2px no-repeat}
+.dt-c,.dt[open] .dt-o{display:none}.dt[open] .dt-c{display:inline}
+.dt[open] summary{background:var(--ink);color:var(--paper)}
+@media(hover:hover){.dt:not([open]) summary:hover{background:var(--mist)}}
+.dt ul{list-style:none;margin:16px auto 0;padding:0;max-width:33em;text-align:left;display:grid;gap:9px}
+.dt li{position:relative;padding-left:17px;font-size:15.5px;line-height:1.45;color:#34415A}
+.dt li::before{content:"";position:absolute;left:1px;top:.6em;width:6px;height:6px;border-radius:50%;background:var(--ink)}
+.card .fig+.fig{margin-top:14px}
+.card .but{margin-top:18px}
+.stage h4+.fig{margin-top:22px}
+@media(max-width:760px){.sc{grid-template-columns:1fr}}
+@media(max-width:900px){
+  .tk{grid-template-columns:1fr;grid-template-rows:none;gap:44px;max-width:520px}
+  .tk>div{display:block}.tk .pic{margin-top:14px}
+  .tk>div+div .pic::before,.tk>div+div .pic::after{display:none}
+  .tk>div+div::before{content:"";position:absolute;left:50%;top:-33px;width:3px;height:20px;background:var(--ink)}
+  .tk>div+div::after{content:"";position:absolute;left:calc(50% - 4px);top:-23px;width:8px;height:8px;border:solid var(--ink);border-width:0 3px 3px 0;transform:rotate(45deg)}
+  .tk-m .pic{max-width:240px;margin-left:auto;margin-right:auto}
+}
+@media(prefers-reduced-motion:reduce){.tk video{transition:none}}
+"""
+TK_JS = r"""<script>
+/* The test: the context clip plays, then the two futures play together, then it starts again. */
+(()=>{const tk=document.getElementById('tk');if(!tk)return;
+const [c,p,i]=['ctx','pos','imp'].map(k=>tk.querySelector('video[data-k='+k+']')),all=[c,p,i],btn=tk.querySelector('.tk-ctl');
+let on=!matchMedia('(prefers-reduced-motion: reduce)').matches,seen=false,phase=0,timer=0;
+function start(ph){phase=ph;if(!ph)all.forEach(v=>{v.currentTime=0});tk.dataset.phase=ph;go()}
+function go(){clearTimeout(timer);btn.textContent=on?'Pause':'Play';
+  if(!on||!seen){all.forEach(v=>v.pause());return}
+  if(!phase&&c.ended)return start(1);
+  if(phase&&p.ended)return start(0);
+  (phase?[p,i]:[c]).forEach(v=>{const r=v.play();if(r)r.catch(()=>{})})}
+c.addEventListener('ended',()=>{timer=setTimeout(()=>start(1),450)});
+p.addEventListener('ended',()=>{timer=setTimeout(()=>start(0),1500)});
+btn.addEventListener('click',()=>{on=!on;go()});
+new IntersectionObserver(([e])=>{seen=e.isIntersecting;go()},{threshold:.25}).observe(tk);
+go()})();
+</script>"""
+
 def poster():
     k = lambda n, t: f'<p class="k"><b>{n}</b>{t}</p>'
-    probe = bars([('Shape', [98, 45]), ('Color', [83, 9])], ['ink', 'line'], W=360, bw=56, gap=8, H=120,
-                 label='How well the hidden object can be read out. Shape: 98 percent from what the model saw, 45 from what it predicts. Color: 83 and 9.')
+    big = lambda a, b: f'<p class="big"><span class="was">{a}</span>{ARR}{b}</p>'
+    asym = bars([('V-JEPA 2-h', [12.8, 93.7]), ('V-JEPA 2.1-g', [16.7, 97.2]), ('DINO-Foresight', [25.2, 83.2]), ('Cosmos-4B', [19.6, 85.5])],
+                ['ball', 'empty'], chance=50,
+                label='Pairwise accuracy. Reappear: V-JEPA 2-h 12.8, V-JEPA 2.1-g 16.7, DINO-Foresight 25.2, Cosmos-4B 19.6. Empty: 93.7, 97.2, 83.2, 85.5. Chance is 50.')
+    probe = bars([('Shape', [98, 45]), ('Color', [83, 9])], ['enc', 'pred'], W=360, bw=56, gap=8, H=120,
+                 label='How well the hidden object can be read out. Shape: 98 percent from the encoder, 45 from the predictor. Color: 83 and 9.')
     # The same four bars after each stage. Real video is dashed while it is still below chance, and solid once it is not.
     stage = lambda p, r, i, real, st, when: bars(
-        [('ToBeSyn-P', [p]), ('ToBeSyn-R', [r]), ('IntPhys', [i]), ('ToBeReal', [real])], ['ink', 'ink', 'ink', st], chance=50, bw=56, H=120, each=True,
+        [('ToBeSyn-P', [p]), ('ToBeSyn-R', [r]), ('IntPhys', [i]), ('ToBeReal', [real])], ['ball', 'ball', 'ball', st], chance=50, bw=56, H=120, each=True,
         supers=[(0, 3, 'Synthetic scenes'), (3, 4, 'Real video')],
         label=f'Reappear accuracy of ARP {when}. ToBeSyn-P {p} percent, ToBeSyn-R {r}, IntPhys {i}, ToBeReal {real}. Chance is 50.')
-    hm = bars([('Original predictor', [31.3]), ('ARP', [71.8]), ('ARP + impossible futures', [86.0])], ['line', 'line', 'ink'], chance=50, bw=64, H=130, each=True,
+    hm = bars([('Original predictor', [31.3]), ('ARP', [71.8]), ('ARP + impossible futures', [86.0])], ['line', 'predlite', 'pred'], chance=50, bw=64, H=130, each=True,
               label='Benchmark-averaged harmonic mean. Original predictor 31.3 percent, ARP 71.8, ARP with impossible-future post-training 86.0. Chance is 50.')
-    return COVER_CSS + TASK_CSS + POSTER_CSS, (
-        '<div class="wide" id="read"><section class="post" aria-labelledby="story"><h2 class="sec" id="story">The paper in five steps</h2>'
+    return COVER_CSS + TASK_CSS + POSTER_CSS + POSTER2_CSS, (
+        '<div class="wide" id="read">'
+        # the test
+        '<section class="test" aria-labelledby="test"><h2 class="sec" id="test">One clip, two futures</h2>'
+        '<p class="lede">Which real future is a world model’s prediction closer to?</p>'
+        f'{task_fig()}</section>{bench()}'
+        '<section class="post" aria-labelledby="story"><h2 class="sec" id="story">The paper in five steps</h2>'
         '<p class="lede">Video world models lose track of hidden objects. Here is why, and what fixes it.</p><div class="board">'
         # 1. the problem
-        f'<article class="card" id="s1">{k(1,"The problem")}<h3>Every model we tested expects the hidden object to be gone.</h3>'
-        '<p>An object is hidden when the clip ends. Should it come back? Four video world models all answer worse than a coin flip.</p>'
-        f'<div class="fig">{KEY(("ball", "Hidden object: expects it back"), ("ink", "Empty scene: expects nothing"))}{ASYM}</div>'
-        '<p class="big">88.0%</p><p class="note">of their predictions sit closest to “it is gone”.</p></article>'
-        # 2-4. why
-        f'<article class="card" id="s2">{k(2,"Why")}<h3>The object is still inside the model.</h3>'
-        '<p>In V-JEPA 2, shape and color can still be read from what it saw. They are mostly lost in what it predicts.</p>'
-        f'<div class="fig">{KEY(("ink", "What it saw"), ("line", "What it predicts"))}{probe}</div>'
-        f'<p class="big">98%{ARR}45%</p><p class="note">Shape of the hidden object, seen and then predicted.</p></article>'
-        f'<article class="card" id="s3">{k(3,"Why")}<h3>The predictor stares at the last frame.</h3>'
-        '<p>Its attention piles onto the final block, where the object is hidden. Pointing it back at earlier frames brings much of the accuracy back.</p>'
-        f'<div class="fig">{blocks_small()}</div>'
-        f'<p class="big">2.9%{ARR}67.6%</p><p class="note">This uses the true object location, so it is a test and not a fix.</p></article>'
-        f'<article class="card" id="s4">{k(4,"Why")}<h3>Predicting one block at a time fixes it, with no training.</h3>'
-        '<p>More training did not reliably help. Changing how it predicts did: with every weight frozen, each predicted block is fed back in to predict the next.</p>'
-        f'<div class="fig">{chain()}</div>'
-        f'<p class="big">2.9%{ARR}99.0%</p><p class="note">Synthetic scenes. On real video it stays below chance: 29.5% to 34.7%.</p></article>'
+        f'<article class="card" id="s1">{k(1,"The problem")}<h3>All four models favor the future without the object.</h3>'
+        f'<div class="fig reel" id="pk">{picks()}<button class="ov-ctl" type="button">Pause</button></div>'
+        f'<div class="fig">{KEY(("ball", "Reappear"), ("empty", "Empty"))}{asym}</div>'
+        '<p class="big">88.0%</p><p class="note">of Reappear predictions are closest to a future in which the object disappears.</p>'
+        + dt('The first picture is a drawing of the result, not data. The thick line marks the nearer future.',
+             'Bars: pairwise accuracy, averaged over ToBeSyn-P, ToBeSyn-R and ToBeReal. Chance is 50%.',
+             '88.0%: each prediction picks the closest of several futures (the true continuation, disappearance, other motions such as flying upward). '
+             'Averaged over the four models.')
+        + '</article>'
+        # between 1 and 2: the model we open up
+        '<article class="card mid"><p class="k">Before the why</p><h3>We open one model: V-JEPA 2.</h3>'
+        '<p>An encoder turns the video into tokens. A predictor predicts the tokens of the future.</p>'
+        f'<div class="fig" id="ov">{overview()}{overview(True)}<button class="ov-ctl" type="button">Pause</button></div></article>'
+        # 2-3. why
+        f'<article class="card" id="s2">{k(2,"Why")}<h3>The encoder retains the hidden object.</h3>'
+        '<p>Its shape and color remain decodable from the encoder’s tokens, much less from the predictor’s.</p>'
+        f'<div class="fig">{KEY(("enc", "Encoder (what it saw)"), ("pred", "Predictor (what it predicts)"))}{probe}</div>'
+        f'{big("98%", "45%")}<p class="note">Shape, from the encoder and then from the predictor.</p>'
+        + dt('Attentive-probe accuracy for V-JEPA 2 on ToBeSyn-P, with the object hidden when the context ends.',
+             'Color drops from 83% to 9%.',
+             'With no occlusion both are high: 99% and 95% from the encoder, 94% and 88% from the predictor.')
+        + '</article>'
+        f'<article class="card" id="s3">{k(3,"Why")}<h3>The predictor relies on the final block.</h3>'
+        '<p>Its attention peaks on the final context block, where the object is already hidden.</p>'
+        f'<div class="fig">{single_pass()}</div>'
+        f'{big("2.9%", "67.6%")}<p class="note">Reappear accuracy, after redirecting attention to earlier blocks.</p>'
+        + dt('The predictor predicts every future block in a single pass.',
+             'Attention: the mean weight from future positions to the tokens at the object’s location, per context block. '
+             'The bars are a drawing of its shape. Measured: 0.007 on the first block, 0.064 on the final one.',
+             'Blocking the final context block drops accuracy to near zero. Blocking an earlier block has little effect.',
+             'The redirection uses the true object location, so it is a diagnosis and not a solution. No retraining.',
+             'V-JEPA 2 on ToBeSyn-P.')
+        + '</article>'
+        # 4. sanity check
+        f'<article class="card" id="s4">{k(4,"Sanity check")}<h3>One block at a time, the object comes back.</h3>'
+        '<p>Every weight is frozen. Only the way it predicts changes.</p>'
+        f'<div class="fig">{rollout()}</div>'
+        f'{big("2.9%", "99.0%")}<p class="note">Reappear accuracy on synthetic scenes. Real video stays below chance.</p>'
+        + dt('Autoregressive-style prediction: each context block is encoded from past frames only, and each predicted block is fed back in to predict the next.',
+             'Attention to the object’s location no longer peaks on the final block: 0.03 on the first context block (from 0.007) and 0.03 on the final one (from 0.064). The bars are a drawing.',
+             'ToBeSyn-P: 2.9% to 99.0%. ToBeSyn-R: 5.9% to 99.0%.',
+             'ToBeReal: 29.5% to 34.7%, still below chance.',
+             'More training alone did not consistently help.')
+        + '</article>'
         # 5. the fix
-        f'<article class="card c5" id="s5">{k(5,"The fix")}<h3>So we train the predictor that way, and show it the impossible.</h3>'
-        '<div class="stage"><span class="tag">Stage 1</span><h4>Train a rollout predictor on natural video</h4>'
-        '<p>ARP is an autoregressive rollout predictor. We train it from scratch on 785K natural videos, a 3.6% sample of V-JEPA 2’s own pretraining data. '
-        'None of them is made to teach object permanence.</p>'
-        f'<div class="fig">{stage(99.0, 98.0, 95.0, 36.8, "ghost", "after training on natural video only")}</div>'
-        '<p class="note">How often ARP expects the hidden object back. The original predictor scores 2.9% on ToBeSyn-P.</p>'
-        '<p class="but">Synthetic scenes are solved. Real video is not: 36.8%, still below chance.</p>'
-        '<p class="aside">Rollout predictors are known from robot planning: V-JEPA 2-AC trains one on robot data, with actions. '
-        'Ours has no actions and learns from natural video alone.</p></div>'
-        '<p class="plus" aria-hidden="true">+</p>'
+        f'<article class="card c5" id="s5">{k(5,"The fix")}<h3><span>So we train the predictor that way.</span> <span>Then we show it the impossible.</span></h3>'
+        '<div class="stage"><span class="tag">Stage 1</span><h4>Train a rollout predictor (ARP) on natural video</h4>'
+        f'<div class="fig">{stage(99.0, 98.0, 95.0, 36.8, "ballghost", "after training on natural video only")}</div>'
+        '<p class="but">Synthetic scenes are solved. Real video is not: 36.8%.</p>'
+        + dt('ARP is an autoregressive rollout predictor. It is trained from scratch on 785K natural videos, a 3.6% sample of V-JEPA 2’s own pretraining data.',
+             'None of the videos is made to teach object permanence.',
+             'Bars: Reappear accuracy. The original predictor scores 2.9% on ToBeSyn-P.',
+             'Rollout predictors are known from robot planning: V-JEPA 2-AC trains one on robot data, with actions. Ours has no actions.')
+        + '</div><p class="plus" aria-hidden="true">+</p>'
         '<div class="stage"><span class="tag">Stage 2</span><h4>Post-train with impossible futures</h4>'
-        '<p>ToBeSyn-Pair gives each clip a possible and an impossible future. It has about 22K synthetic videos, 2.8% of the natural set. '
-        'A surprise-margin loss pushes the prediction away from the impossible one.</p>'
-        f'<div class="fig">{stage(98.0, 97.1, 100.0, 71.6, "ink", "after post-training with impossible futures")}</div>'
-        f'<p class="big">36.8%{ARR}71.6%</p><p class="note">Real video (ToBeReal) crosses chance. Post-training on possible futures alone reaches 53.7%.</p></div>'
-        f'<hr><div class="stage"><h4>Across six benchmarks</h4><div class="fig">{hm}</div>'
-        '<p class="note">Harmonic mean of Reappear and Empty accuracy, averaged over ToBeBench, IntPhys and IntPhys 2. All three share the frozen V-JEPA 2-h encoder. '
-        'Cosmos-4B reaches 37.7%.</p></div>'
-        '<p class="note">Both stages update only the predictor. The encoder stays frozen.</p></article>'
+        f'<div class="fig">{stage(98.0, 97.1, 100.0, 71.6, "ball", "after post-training with impossible futures")}</div>'
+        f'{big("36.8%", "71.6%")}<p class="note">Reappear accuracy on real video.</p>'
+        + dt('ToBeSyn-Pair gives each context clip a possible and an impossible future: about 22K synthetic videos, 2.8% of the natural set.',
+             'A surprise-margin loss pushes the prediction away from the impossible future.',
+             'Post-training on possible futures alone reaches 53.7%.')
+        + f'</div><hr><div class="stage"><h4>Across six benchmarks</h4><div class="fig">{hm}</div>'
+        '<p class="note">Harmonic mean of Reappear and Empty accuracy.</p>'
+        + dt('Averaged over the four parts of ToBeBench, IntPhys and IntPhys 2.',
+             'All three bars share the frozen V-JEPA 2-h encoder. Both stages update only the predictor.',
+             'Cosmos-4B reaches 37.7%.')
+        + '</div></article>'
         '</div></section>'
         f'<section class="more" aria-label="Abstract"><details><summary>Read the abstract</summary>{abstract()}</details></section></div>'
         # Step navigation: a pill at the bottom of the window, shown once the reader has left the cover.
         '<nav class="steps" id="steps" aria-label="Steps of the paper"><a class="up" href="#" aria-label="Back to the top">'
         '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 16V4M4.5 9.5L10 4l5.5 5.5"/></svg></a>'
         + ''.join(f'<a href="#s{n}"><b>{n}</b><span>{t}</span></a>' for n, t in
-                  [(1, 'The problem'), (2, 'Still inside'), (3, 'Last frame'), (4, 'Step by step'), (5, 'The fix')]) + '</nav>')
+                  [(1, 'The problem'), (2, 'Encoder'), (3, 'Final block'), (4, 'Sanity check'), (5, 'The fix')]) + '</nav>')
 
 # ------------------------------------------------------------------ assemble
 src = open(SRC, encoding='utf-8').read()
@@ -715,7 +1160,8 @@ for name, build in [('v1-story', v1), ('v2-pinned', v2), ('v3-sheet', v3), ('v1-
     cover = name in ('v1-cover', 'v4-poster')
     for a, b in [('</style>', CSS + css + '</style>'),
                  ('<main class="hero">', TOP + ('<main><div class="cover"><div class="hero">' if cover else '<main><div class="hero">')),
-                 ('</main>', ('</div>' + GO + '</div>' if cover else '</div>') + body + '</main>'), ('</body>', JS + '</body>')]:
+                 ('</main>', ('</div>' + GO + '</div>' if cover else '</div>') + body + '</main>'),
+                 ('</body>', JS + (TK_JS + PK_JS + OV_JS if name == 'v4-poster' else '') + '</body>')]:
         assert s.count(a) == 1, a
         s = s.replace(a, b)
     if name == 'v4-poster' and SITE:   # the poster is the real page; v1-cover is the longer version it replaced
@@ -724,5 +1170,8 @@ for name, build in [('v1-story', v1), ('v2-pinned', v2), ('v3-sheet', v3), ('v1-
     for icon in ('favicon.svg', 'favicon.png', 'apple-touch-icon.png'):   # drafts sit one folder down
         assert f'href="{icon}' in s, icon
         s = s.replace(f'href="{icon}', f'href="../{icon}')
+    assert s.count('fonts/schibsted-grotesk') == 2      # the preload and the @font-face
+    s = s.replace('fonts/schibsted-grotesk', '../fonts/schibsted-grotesk')
+    s = s.replace('"videos/', '"../videos/')
     open(os.path.join(OUT, name + '.html'), 'w', encoding='utf-8').write(s)
     print(name, len(s))
