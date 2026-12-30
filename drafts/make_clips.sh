@@ -20,27 +20,24 @@ sample(){ S="${7:+$7,}scale=$6:-2:flags=lanczos,setpts=N/$5/TB,fps=$5"
   enc $1/possible/$2.mp4   ${3}_pos "select=gte(n\,$4),$S" 27 last
   enc $1/impossible/$2.mp4 ${3}_imp "select=gte(n\,$4),$S" 27 last }
 
-# The test, above the five steps: one ToBeSyn-R sample, cropped from a square to 16:9 and played at 20 frames a second instead of 30
-sample $R/4_benchmarks/ToBeSyn-R flat_scooter task 48 20 512 "crop=512:288:0:96"
-# The Reappear row of ToBeBench: one ToBeReal sample, shot at 60 frames a second and played at 12
-sample $R/2_reappear_vs_empty/reappear hoot_ball tobereal_ball 27 12 640
+# The test and the Reappear row of ToBeBench: one ToBeReal sample, shot at 60 frames a second and played at 12.
+# It is mirrored, so the ball rolls from left to right, the way the page reads.
+sample $R/2_reappear_vs_empty/reappear hoot_ball tobereal_ball 27 12 640 hflip
 # The Empty row: the same scene with no ball in the context
-sample $R/2_reappear_vs_empty/empty hoot_ball tobereal_ball_empty 27 12 640
+sample $R/2_reappear_vs_empty/empty hoot_ball tobereal_ball_empty 27 12 640 hflip
 # One training pair of ToBeSyn-Pair (step 5)
 sample $R/5_training_pair/reappear flat_ground_standing_object pair 32 16 256
 
 # The four parts of ToBeBench: one full possible clip each
 enc $R/4_benchmarks/ToBeSyn-P/possible/slope_down_cube.mp4       part_synp  "scale=384:-2:flags=lanczos" 27 20
-enc $R/4_benchmarks/ToBeSyn-R/possible/slope_down_basketball.mp4 part_synr  "scale=384:-2:flags=lanczos" 27 20
+enc $R/4_benchmarks/ToBeSyn-R/possible/flat_scooter.mp4          part_synr  "scale=384:-2:flags=lanczos" 27 20
 enc $R/4_benchmarks/ToBeReal/possible/hoot_apple.mp4             part_real  "scale=640:-2:flags=lanczos,fps=30" 27 20
 enc $R/4_benchmarks/ToBeRobot/possible/belt_opposite_soap.mp4    part_robot "scale=384:-2:flags=lanczos" 27 12
 
 # Predictions decoded to pixels: 16 context frames, then 16 predicted frames, at 8 frames a second
 D=$R/3_pixel_decoder
-enc $D/ToBeSyn-P/real_video/flat_sphere.mp4 dec_synp_real "scale=384:-2:flags=lanczos" 25 28
-enc $D/ToBeSyn-P/original/flat_sphere.mp4   dec_synp_orig "scale=384:-2:flags=lanczos" 25 28
-enc $D/ToBeReal/real_video/hoot_ball.mp4    dec_real_real "scale=640:-2" 25 28
-enc $D/ToBeReal/original/hoot_ball.mp4      dec_real_orig "scale=640:-2" 25 28
-enc $D/ToBeReal/arp/hoot_ball.mp4           dec_real_arp  "scale=640:-2" 25 28
-enc $D/ToBeReal/arp_lsm/hoot_ball.mp4       dec_real_lsm  "scale=640:-2" 25 28
+enc $D/ToBeSyn-R/real_video/flat_scooter.mp4 dec_synr_real "scale=512:-2" 25 28
+enc $D/ToBeSyn-R/original/flat_scooter.mp4   dec_synr_orig "scale=512:-2" 25 28
+enc $D/ToBeSyn-R/arp/flat_scooter.mp4        dec_synr_arp  "scale=512:-2" 25 28
+enc $D/ToBeSyn-R/arp_lsm/flat_scooter.mp4    dec_synr_lsm  "scale=512:-2" 25 28
 ls -l $V | awk '{s+=$5} END {printf "%d files, %.1f MB\n", NR-1, s/1e6}'

@@ -686,17 +686,36 @@ SCEN = {   # the three context frames, the possible future, the impossible futur
  'empty': (['hidden', 'hidden', 'hidden'], 'hidden', 'out',
            'Empty scenario. Context clip: a screen and no ball. Possible future: still no ball. Impossible future: a ball rolls out from behind the screen.')}
 def picks():
-    """Step 1. In both scenarios the prediction is closer to the future without the object.
-       The markup is the finished picture. The script PK_JS replays how it gets there: the prediction starts halfway between the two futures and ends at the nearer one."""
-    o = []; w = 96; h = w * 76 / 120; yp, yi = 30, 118; mid = (yp + yi + h) / 2
-    for ox, kind, name, col, ok in [(4, 'reappear', 'Reappear', ORANGE, False), (250, 'empty', 'Empty', SLATE, True)]:
+    """Step 1, one drawing per scenario. Above: the prediction is closer to the future without the object. Below, as its consequence: the accuracy of the four models in that scenario.
+       The markup is the finished picture. The script PK_JS replays how it gets there: the prediction starts halfway between the two futures and ends at the nearer one,
+       the verdict appears, and then the bars grow."""
+    out = []; w = 96; h = w * 76 / 120; yp, yi = 30, 118; mid = (yp + yi + h) / 2; ox = 2
+    W = 236; ax = W / 2; H = 84; y0 = 370; PW = W - 34; gw = PW / 4; bw = 30; yc = y0 - H / 2
+    models = [('V-JEPA', '2-h'), ('V-JEPA', '2.1-g'), ('DINO-', 'Foresight'), ('Cosmos-', '4B')]
+    for kind, name, col, ok, vals, title, why in [
+            ('reappear', 'Reappear', ORANGE, False, [12.8, 16.7, 25.2, 19.6], 'Low Reappear accuracy',
+             'The prediction is closer to the impossible future, in which the ball never comes out, so the model is wrong'),
+            ('empty', 'Empty', SLATE, True, [93.7, 97.2, 83.2, 85.5], 'High Empty accuracy',
+             'The prediction is closer to the possible future, in which there is still no ball, so the model is right')]:
         _, pos, imp, _ = SCEN[kind]; near_pos = ok          # the future without the object is the possible one only in Empty
         fx = ox + 98; cy = (yp if near_pos else yi) + h / 2; far = (yi if near_pos else yp) + h / 2; sgn = 8 if near_pos else -8
         x1, x2 = ox + 58, fx - 7
         fut = lambda y, st, c, t: frame(fx, y, st, w, c, 4) + f'<text x="{fx + w / 2}" y="{y + h + 16:.1f}" class="l" style="fill:{c}">{t}</text>'
         P, I = fut(yp, pos, GREEN, 'Possible'), fut(yi, imp, RED, 'Impossible')
         dot = lambda cls, x, y, op='': f'<circle class="{cls}" cx="{x}" cy="{y:.1f}" r="4" fill="{INK}"{op}/>'
-        o.append(f'<rect x="{ox}" y="3" width="12" height="12" rx="3" fill="{col}" stroke="{INK}" stroke-width="2"/><text x="{ox + 19}" y="14" class="t st">{name}</text>')
+        o = [f'<rect x="{ox}" y="3" width="12" height="12" rx="3" fill="{col}" stroke="{INK}" stroke-width="2"/><text x="{ox + 19}" y="14" class="t st">{name}</text>']
+        # the consequence: an arrow down from the verdict, then the accuracy of the four models in this scenario
+        so = [f'<path d="M{ax} 210V230M{ax - 6} 224L{ax} 231L{ax + 6} 224" fill="none" stroke="{INK}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>',
+              f'<text x="{ax}" y="253" class="t">{title}</text>',
+              f'<line x1="0" x2="{PW}" y1="{yc}" y2="{yc}" stroke="{INK}" stroke-width="1.2" opacity=".4"/>',
+              f'<text x="{PW + 4}" y="{yc - 1}" class="x st">chance</text><text x="{PW + 4}" y="{yc + 10}" class="x st">50%</text>',
+              f'<path d="M0 {y0}H{PW}" stroke="{INK}" stroke-width="2.5" stroke-linecap="round"/>']
+        br = []
+        for i, ((m1, m2), v) in enumerate(zip(models, vals)):
+            cx = gw * (i + .5); bh = v / 100 * H
+            so.append(f'<text x="{cx:.1f}" y="{y0 + 14}" class="x">{m1}</text><text x="{cx:.1f}" y="{y0 + 25}" class="x">{m2}</text>')
+            br.append(f'<rect class="pk-br" data-h="{bh:.1f}" data-y0="{y0}" x="{cx - bw / 2:.1f}" y="{y0 - bh:.1f}" width="{bw}" height="{bh:.1f}" rx="3" fill="{col}" stroke="{INK}" stroke-width="2"/>'
+                      f'<text class="v pk-bv" x="{cx:.1f}" y="{y0 - bh - 6:.1f}">{v}</text>')
         o.append(f'<g class="pk" data-dy="{mid - cy:.1f}" data-s="{sgn}" data-cy="{cy:.1f}" data-b="{fx + w + 21} {cy:.1f}">'
                  + (P if near_pos else I) + f'<g class="pk-far" opacity=".4">{I if near_pos else P}</g>'
                  + f'<line class="pk-fl" x1="{x1}" y1="{cy + sgn:.1f}" x2="{x2}" y2="{far:.1f}" stroke="{INK}" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="2 5" opacity=".55"/>'
@@ -704,28 +723,33 @@ def picks():
                  + f'<line class="pk-nl" x1="{x1}" y1="{cy:.1f}" x2="{x2}" y2="{cy:.1f}" stroke="{INK}" stroke-width="4.5" stroke-linecap="round"/>'
                  + dot('pk-nc', x1, cy) + dot('pk-ne', x2, cy)
                  + f'<g class="pk-t">{ptile(ox, cy - 21, 54, 42)}<text x="{ox + 27}" y="{cy + 40:.1f}" class="l">Prediction</text></g>'
-                 + f'<g class="pk-b">{badge(fx + w + 21, cy, ok)}</g></g>')
-    return ('<svg class="msvg" viewBox="0 0 474 210" role="img" aria-label="Which future the prediction is closer to. Reappear: it is closer to the impossible future, '
-            'in which the ball never comes out, so the model is wrong. Empty: it is closer to the possible future, in which there is still no ball, '
-            f'so the model is right. In both scenarios it is the future without the object.">{"".join(o)}</svg>')
+                 + f'<g class="pk-b">{badge(fx + w + 21, cy, ok)}</g>'
+                 + f'<g class="pk-so">{"".join(so)}</g>{"".join(br)}</g>')
+        nums = ', '.join(f'{m1.rstrip("-")}{"-" if m1.endswith("-") else " "}{m2} {v}' for (m1, m2), v in zip(models, vals))
+        out.append(f'<svg class="pks" viewBox="0 0 {W} {y0 + 32}" role="img" aria-label="{name}. {why}. {title}, in percent: {nums}. Chance is 50.">{"".join(o)}</svg>')
+    return '<div class="pkg">' + ''.join(out) + '</div>'
 
 PK_JS = r"""<script>
 /* Step 1 as a loop. In each scenario the prediction appears halfway between the two futures, with a distance to each.
-   Then it settles next to the nearer one, the other fades, and the verdict appears. Reappear first, then Empty.
+   Then it settles next to the nearer one, the other fades, and the verdict appears. An arrow leads down to the accuracy
+   of the four models in that scenario, and the bars grow. Reappear first, then Empty. The finished picture then holds for about four seconds.
    With reduced motion, or without this script, the finished picture is shown. */
 (()=>{const fig=document.getElementById('pk');if(!fig)return;
-const btn=fig.querySelector('.ov-ctl'),RM=matchMedia('(prefers-reduced-motion: reduce)').matches,T=9.6,END=7.8;
+const btn=fig.querySelector('.ov-ctl'),RM=matchMedia('(prefers-reduced-motion: reduce)').matches,T=13,END=9;
 const cl=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),ease=u=>{u=cl(u);return u*u*(3-2*u)},back=u=>{u=cl(u);return 1+2.4*(u-1)**3+1.4*(u-1)**2};
 const set=(e,o)=>{for(const k in o)e.setAttribute(k,typeof o[k]==='number'?o[k].toFixed(2):o[k])};
 const ps=[...fig.querySelectorAll('.pk')].map((g,i)=>{const q=c=>g.querySelector('.pk-'+c),d=g.dataset;
-  return {t0:.4+3*i,dy:+d.dy,s:+d.s,cy:+d.cy,bc:d.b.split(' ').map(Number),t:q('t'),far:q('far'),nl:q('nl'),nc:q('nc'),ne:q('ne'),fl:q('fl'),fc:q('fc'),fe:q('fe'),b:q('b')}});
-function draw(t){const out=1-cl((t-8.8)/.5);
+  return {t0:.4+3.9*i,so:q('so'),br:[...g.querySelectorAll('.pk-br')].map(e=>({e,h:+e.dataset.h,y0:+e.dataset.y0})),bv:[...g.querySelectorAll('.pk-bv')],dy:+d.dy,s:+d.s,cy:+d.cy,bc:d.b.split(' ').map(Number),t:q('t'),far:q('far'),nl:q('nl'),nc:q('nc'),ne:q('ne'),fl:q('fl'),fc:q('fc'),fe:q('fe'),b:q('b')}});
+function draw(t){const out=1-cl((t-12.1)/.5);
   for(const p of ps){const a=cl((t-p.t0)/.4)*out,u=ease((t-p.t0-1.1)/1),y=p.cy+p.dy*(1-u),fy=y+p.s*u,fo=a*(1-.45*u),k=.5+.5*back((t-p.t0-2.15)/.35);
     set(p.t,{transform:`translate(0 ${(p.dy*(1-u)).toFixed(1)})`,opacity:a});
     set(p.nl,{y1:y,'stroke-width':2.2+2.3*u,opacity:a});set(p.nc,{cy:y,opacity:a});set(p.ne,{opacity:a});
     set(p.fl,{y1:fy,'stroke-width':2.2-.4*u,'stroke-dasharray':u>.55?'2 5':'none',opacity:fo});set(p.fc,{cy:fy,opacity:fo});set(p.fe,{opacity:fo});
     set(p.far,{opacity:1-.6*u*out});
-    set(p.b,{opacity:cl((t-p.t0-2.15)/.2)*out,transform:`translate(${p.bc[0]} ${p.bc[1]}) scale(${k.toFixed(3)}) translate(${-p.bc[0]} ${-p.bc[1]})`})}}
+    set(p.b,{opacity:cl((t-p.t0-2.15)/.2)*out,transform:`translate(${p.bc[0]} ${p.bc[1]}) scale(${k.toFixed(3)}) translate(${-p.bc[0]} ${-p.bc[1]})`});
+    set(p.so,{opacity:cl((t-p.t0-2.6)/.35)*out});
+    p.br.forEach((r,i)=>{const g=ease((t-p.t0-3-i*.09)/.5),h=Math.max(.01,r.h*g);set(r.e,{y:r.y0-h,height:h,opacity:cl(g*8)*out})});
+    p.bv.forEach((e,i)=>set(e,{opacity:cl((t-p.t0-3.45-i*.09)/.2)*out}))}}
 let t=RM?END:0,on=!RM,seen=false,run=false,last=0;
 function tick(now){if(!on||!seen){run=false;return}t=(t+Math.min(.05,(now-last)/1000))%T;last=now;draw(t);requestAnimationFrame(tick)}
 function go(){btn.textContent=on?'Pause':'Play';if(on&&seen&&!run){run=true;last=performance.now();requestAnimationFrame(tick)}}
@@ -734,10 +758,38 @@ new IntersectionObserver(([e])=>{seen=e.isIntersecting;go()},{threshold:.3}).obs
 draw(t);go()})();
 </script>"""
 
-def dt(*items):
-    """Details that are not needed to follow the story: closed by default, behind a button."""
-    return ('<details class="dt"><summary><span class="dt-o">Show details</span><span class="dt-c">Hide details</span></summary><ul>'
+def dt(*items, more=''):
+    """Details that are not needed to follow the story: closed by default, behind a button.
+       more: a block that comes before the list, for a result that needs a picture of its own."""
+    return (f'<details class="dt"><summary><span class="dt-o">Show details</span><span class="dt-c">Hide details</span></summary>{more}<ul>'
             + ''.join(f'<li>{x}</li>' for x in items) + '</ul></details>')
+
+def retrieved(tall=False):
+    """Step 1, inside the details. The paper's candidate-retrieval figure, redrawn: a prediction, and how often each candidate future is the closest to it.
+       tall: for a phone. The context clip and the prediction sit above the chart instead of beside it, so the chart has the whole width."""
+    o = []; H = 120; fw = 104; fh = fw * 76 / 120; A = f'fill="none" stroke="{INK}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"'
+    if tall:
+        W = 372; x0 = 0; dy = 108; cx0 = W / 2 - 110
+        o.append(frame(cx0, 0, 'hidden', fw) + f'<text x="{cx0 + fw / 2}" y="{fh + 16:.1f}" class="l">Context clip</text>')
+        o.append(f'<path d="M{cx0 + fw + 10} {fh / 2:.1f}H{cx0 + fw + 34}M{cx0 + fw + 27} {fh / 2 - 6:.1f}L{cx0 + fw + 35} {fh / 2:.1f}L{cx0 + fw + 27} {fh / 2 + 6:.1f}" {A}/>')
+        o.append(ptile(cx0 + fw + 48, fh / 2 - 23, 64, 46) + f'<text x="{cx0 + fw + 80}" y="{fh + 16:.1f}" class="l">Prediction</text>')
+    else:
+        W = 520; x0 = 150; dy = 0
+        # left: the context clip and the prediction made from it
+        o.append(frame(4, 34, 'hidden', fw) + f'<text x="{4 + fw / 2}" y="{34 + fh + 16:.1f}" class="l">Context clip</text>')
+        o.append(f'<path d="M56 {34 + fh + 26:.1f}V{34 + fh + 44:.1f}M50 {34 + fh + 38:.1f}L56 {34 + fh + 45:.1f}L62 {34 + fh + 38:.1f}" {A}/>')
+        ty = 34 + fh + 54
+        o.append(ptile(24, ty, 64, 46) + f'<text x="56" y="{ty + 64:.1f}" class="l">Prediction</text>')
+    y0 = 156 + dy; gw = (W - x0) / 3
+    o.append(f'<text x="{x0}" y="{dy + 14}" class="s">Selected as the closest future</text>')
+    for i, (v, col, fill, fr, lab) in enumerate([(88.0, RED, RED, 'ghost', 'Disappearance'), (5.9, INK, '#fff', 'fly', 'Other motions'), (6.1, GREEN, GREEN, 'out', 'True continuation')]):
+        cx = x0 + gw * (i + .5); bh = max(2.5, v / 100 * H)
+        o.append(f'<rect x="{cx - 32:.1f}" y="{y0 - bh:.1f}" width="64" height="{bh:.1f}" rx="3" fill="{fill}" stroke="{INK}" stroke-width="2.5"/>'
+                 f'<text x="{cx:.1f}" y="{y0 - bh - 8:.1f}" class="v">{v}%</text>')
+        o.append(frame(cx - fw / 2, y0 + 16, fr, fw, col, 4) + f'<text x="{cx:.1f}" y="{y0 + 16 + fh + 18:.1f}" class="l" style="fill:{col}">{lab}</text>')
+    o.append(f'<path d="M{x0} {y0}H{W}" stroke="{INK}" stroke-width="2.5" stroke-linecap="round"/>')
+    return (f'<svg class="{"tallonly" if tall else "wideonly"}" viewBox="0 0 {W} {y0 + 16 + fh + 28:.0f}" role="img" aria-label="Which candidate future is closest to the prediction, averaged over four models. '
+            f'Disappearance: 88.0 percent. Other motions: 5.9 percent. The true continuation: 6.1 percent.">{"".join(o)}</svg>')
 
 # The page's own mark (the same drawing as favicon.svg): half of the circle is there, half is only outlined.
 MARK = ('<svg class="mark" viewBox="1 1 30 30" aria-hidden="true"><path d="M16 3a13 13 0 0 0 0 26z" fill="#F4683A"/>'
@@ -765,15 +817,18 @@ def scen_vid(base, labs):
             f'<div class="sv-p" aria-hidden="true"><span class="pr">{tiles}</span><span class="cap">Prediction</span></div>'
             f'<div class="sv-l" aria-hidden="true">{wide}{tall}<span class="g">distance</span><span class="r">distance</span></div>'
             f'<div class="sv-f fut"><figure class="pos">{vid(base + "_pos", labs[1], "pos")}<figcaption class="chip">Possible future</figcaption></figure>'
-            f'<figure class="imp">{vid(base + "_imp", labs[2], "imp")}<figcaption class="chip">Impossible future</figcaption></figure></div></div>')
+            f'<figure class="imp">{vid(base + "_imp", labs[2], "imp")}<figcaption class="chip">Impossible future</figcaption></figure></div>'
+            '<p class="sv-r"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#1F8A4C"/><path d="M6.5 12.5L10.5 16.5L17.5 8" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+            '<span>Right when the prediction is closer to the <b>possible future</b>.</span></p></div>')
 
-def decoded(cls, head, items, split=2):
+def decoded(cls, head, items, why, split=2):
     """Clips of the same sample side by side, started together: context frames first, then what really happened or what a predictor predicted, decoded to pixels.
-       The chip on each clip says which of the two is on screen. A predicted future gets the dashed violet edge that predictions have everywhere on the page."""
+       The chip on each clip says which of the two is on screen. A predicted future gets the dashed violet edge that predictions have everywhere on the page.
+       The line under the clips says why they are noisy: the predictors output tokens, and the pixels are our own decoding of them."""
     fig = lambda name, lab, cap, pred: (f'<figure{" class=pd" if pred else ""}>{vid(name, lab)}<span class="chip" aria-hidden="true"><i>Context</i><b>{"Predicted" if pred else "Future"}</b></span>'
                                         f'<figcaption>{cap}</figcaption></figure>')
     return (f'<div class="fig reel dec clips" data-vg data-split="{split}"><p class="fh">{head}</p><div class="dg {cls}">'
-            + ''.join(fig(*it) for it in items) + f'</div>{PAUSE}</div>')
+            + ''.join(fig(*it) for it in items) + f'</div><p class="fn">{why}</p>{PAUSE}</div>')
 
 def pair():
     """Step 5, stage 2: one training pair of ToBeSyn-Pair. One context clip, a possible future and an impossible one."""
@@ -804,14 +859,14 @@ def bench():
             + '</div>'
             f'<div class="parts clips" data-vg><p class="ph"><span><b>Four parts.</b> Each has both scenarios.</span>{PAUSE_IN}</p><div class="pg">'
             + part('synp', 'ToBeSyn-P', 'Primitive shapes', 'A ToBeSyn-P sample: a blue cube slides down a slope, a board rises and hides it, and it slides on.')
-            + part('synr', 'ToBeSyn-R', 'Realistic objects', 'A ToBeSyn-R sample: a basketball rolls down a ramp, a board rises and hides it, and it rolls on.')
+            + part('synr', 'ToBeSyn-R', 'Realistic objects', 'A ToBeSyn-R sample: a scooter drives across a lawn, a board rises and hides it, and it drives on.')
             + part('real', 'ToBeReal', 'Natural videos', 'A ToBeReal sample: an apple is rolled behind a box on a table and comes out on the other side.')
             + part('robot', 'ToBeRobot', 'Simulated robot manipulation', 'A ToBeRobot sample: a robot arm holds a box over a conveyor belt, and an object on the belt passes behind it.')
             + '</div></div>'
             + dt('Every sample is one context clip with two futures, one possible and one impossible. The two share the same context.',
                  'The model is right when its prediction is closer to the possible future. Chance is 50%.',
                  'In Reappear, the object is visible earlier in the context and fully hidden in its final frame.',
-                 'The two rows show ToBeReal samples of one scene, slowed down. Each of the four clips is one sample: its context, then its possible future.')
+                 'The two rows show ToBeReal samples of one scene, slowed down and mirrored. Each of the four clips is one sample: its context, then its possible future.')
             + '</section>')
 
 def overview(tall=False):
@@ -984,18 +1039,18 @@ rollout = lambda: levels(True)
 
 def task_fig():
     """Above step 1. The test, with a real clip: context in, prediction out, then the distance to a possible and an impossible future."""
-    vid = lambda k, lab: (f'<video data-k="{k}" muted playsinline preload="metadata" poster="videos/task_{k}.jpg" aria-label="{lab}">'
-                          f'<source src="videos/task_{k}.mp4" type="video/mp4"></video>')
+    vid = lambda k, lab: (f'<video data-k="{k}" muted playsinline preload="metadata" poster="videos/tobereal_ball_{k}.jpg" aria-label="{lab}">'
+                          f'<source src="videos/tobereal_ball_{k}.mp4" type="video/mp4"></video>')
     grid = ''.join(f'<i style="opacity:{a}"></i>' for a in [.35, .8, .55, 1, .45, .7, .9, .4, .6, 1, .5, .75, .65, .45, .85, .55, .95, .6])
     return ('<div class="tk" id="tk" data-seq data-phase="0">'
             '<div class="tk-c"><p><b>The model watches a context clip.</b></p>'
-            f'<div class="pic"><figure>{vid("ctx", "Context clip: a scooter drives across a lawn. A board rises in front of it, and the scooter is hidden when the clip ends.")}<figcaption>Context clip</figcaption></figure></div></div>'
+            f'<div class="pic"><figure>{vid("ctx", "Context clip: a ball rolls behind a basket and is hidden when the clip ends.")}<figcaption>Context clip</figcaption></figure></div></div>'
             '<div class="tk-m"><p><b>It predicts what comes next, as pixels or tokens.</b></p>'
             f'<div class="pic"><span class="wm">World model</span><span class="dn" aria-hidden="true"></span><span class="pr" aria-hidden="true">{grid}</span>'
             '<span class="cap">Predicted future</span></div></div>'
             '<div class="tk-f"><p><b>We compare the prediction with two real futures.</b></p>'
-            f'<div class="pic"><figure class="pos">{vid("pos", "Possible future: the board drops and the scooter is still there.")}<figcaption>Possible future</figcaption></figure>'
-            f'<figure class="imp">{vid("imp", "Impossible future: the board drops and the scooter is gone.")}<figcaption>Impossible future</figcaption></figure>'
+            f'<div class="pic"><figure class="pos">{vid("pos", "Possible future: the ball rolls out on the other side of the basket.")}<figcaption>Possible future</figcaption></figure>'
+            f'<figure class="imp">{vid("imp", "Impossible future: the ball never comes out.")}<figcaption>Impossible future</figcaption></figure>'
             '<p class="rule"><em>Right when</em><span class="pos">distance to possible</span><b aria-label="is smaller than">&lt;</b>'
             '<span class="imp">distance to impossible</span></p></div></div>'
             '<button class="vc tk-ctl" type="button">Pause</button></div>')
@@ -1102,6 +1157,9 @@ POSTER2_CSS = r"""
 .sv-l span{position:absolute;right:3px;font-weight:700;font-size:12.5px;line-height:1}
 .sv-l .g{color:var(--yes);top:calc(23.6% - 24px)}.sv-l .r{color:var(--no);bottom:calc(23.6% - 24px)}
 .sv-f{display:grid;gap:12px}
+/* The scoring rule, under the picture of the two distances */
+.sv-r{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:9px;margin-top:clamp(16px,2vw,24px);font-weight:700;font-size:clamp(16px,1.3vw,19px);line-height:1.3;text-wrap:balance}
+.sv-r svg{flex:none;width:1.3em;height:1.3em}.sv-r b{color:var(--yes);font-weight:800}
 .sc .vb{margin-top:18px}
 /* The four parts of ToBeBench */
 .parts{max-width:1120px;margin:clamp(16px,2vw,24px) auto 0;background:var(--mist);border-radius:14px;padding:clamp(20px,2.8vw,36px)}
@@ -1117,7 +1175,25 @@ POSTER2_CSS = r"""
 .dg{display:grid;gap:clamp(10px,1.6vw,18px);margin:0 auto}
 .dg.two{grid-template-columns:1fr 1fr;max-width:620px}.dg.quad{grid-template-columns:1fr 1fr}.dg.three{grid-template-columns:repeat(3,1fr);max-width:600px}
 .card:not(.c5) .dg.quad{grid-template-columns:repeat(4,1fr)}
-.dg.sq video{aspect-ratio:1}
+.dec .fn{max-width:62ch;margin:clamp(16px,2vw,24px) auto 0;padding:13px 18px;background:#fff;border:2px solid var(--ink);border-radius:10px;font-size:clamp(16px,1.25vw,18px);line-height:1.45;font-weight:500;color:var(--ink);text-align:center;text-wrap:pretty}
+.dec .fn b{font-weight:800}
+/* The question step 1 ends on, which the next steps answer */
+.card .ask{font-weight:800;font-size:clamp(26px,3.1vw,42px);line-height:1.12;letter-spacing:-.03em;text-align:center;text-wrap:balance;max-width:none;margin-top:clamp(28px,3.4vw,44px)}
+.ask span{white-space:nowrap}.ask .sw{display:inline-block;width:.52em;height:.52em;margin-right:.2em;border-width:2.5px;border-radius:5px;vertical-align:.06em}
+/* A block inside the details: a heading, a sentence, a picture and its result */
+.dt-x{max-width:680px;margin:26px auto 0;text-align:left}
+.dt-x h4{margin:0;font-weight:800;font-size:clamp(21px,2vw,27px);line-height:1.15;letter-spacing:-.02em;text-wrap:balance}
+.dt-x p{font-size:clamp(16px,1.25vw,18px);line-height:1.5;margin-top:10px;max-width:none;color:var(--ink)}
+.card .dt .fig.dfig{width:auto;margin:18px 0 0;transform:none;padding:clamp(16px,2.4vw,28px)}
+.card .dt .fig.dfig svg{max-width:none}
+.dt .dt-x+ul{max-width:680px;margin-top:18px}
+.dt-x .dres{margin-top:16px;font-size:clamp(17px,1.4vw,20px);font-weight:500}.dt-x .dres b{font-weight:800}
+/* Step 1: one drawing per scenario, side by side, and one above the other on a phone */
+.pkg{display:grid;grid-template-columns:1fr 1fr;gap:clamp(20px,5vw,72px);max-width:840px;margin:0 auto}
+.card .fig .pkg svg.pks{max-width:none;width:100%}
+.card .fig .pks .v{font-size:14.5px;stroke-width:4px}.fig .pks .x{font-weight:600;font-size:9.5px;text-anchor:middle}.fig .pks .x.st{text-anchor:start}
+@media(max-width:760px){.pkg{grid-template-columns:1fr;max-width:330px;gap:40px}}
+.dg.sq video{aspect-ratio:1}.dg.r43 video{aspect-ratio:4/3}
 .dg figcaption{margin-top:9px;font-weight:700;font-size:15px;line-height:1.25;color:var(--ink);text-align:center;text-wrap:balance}
 .dec .chip i{font-style:normal}.dec .chip b{display:none;font-weight:700}
 .dec.pred .chip i{display:none}.dec.pred .chip b{display:inline}
@@ -1191,9 +1267,6 @@ box.dataset.phase=0;go()})})();
 def poster():
     k = lambda n, t: f'<p class="k"><b>{n}</b>{t}</p>'
     big = lambda a, b: f'<p class="big"><span class="was">{a}</span>{ARR}{b}</p>'
-    asym = bars([('V-JEPA 2-h', [12.8, 93.7]), ('V-JEPA 2.1-g', [16.7, 97.2]), ('DINO-Foresight', [25.2, 83.2]), ('Cosmos-4B', [19.6, 85.5])],
-                ['ball', 'empty'], chance=50,
-                label='Pairwise accuracy. Reappear: V-JEPA 2-h 12.8, V-JEPA 2.1-g 16.7, DINO-Foresight 25.2, Cosmos-4B 19.6. Empty: 93.7, 97.2, 83.2, 85.5. Chance is 50.')
     probe = bars([('Shape', [98, 45]), ('Color', [83, 9])], ['enc', 'pred'], W=360, bw=56, gap=8, H=120,
                  label='How well the hidden object can be read out. Shape: 98 percent from the encoder, 45 from the predictor. Color: 83 and 9.')
     # The same four bars after each stage. Real video is dashed while it is still below chance, and solid once it is not.
@@ -1214,16 +1287,17 @@ def poster():
         # 1. the problem
         f'<article class="card" id="s1">{k(1,"The problem")}<h3>All four models favor the future without the object.</h3>'
         f'<div class="fig reel" id="pk">{picks()}<button class="ov-ctl" type="button">Pause</button></div>'
-        + decoded('two sq', 'The prediction, decoded to pixels', [
-            ('dec_synp_real', 'Real video: a red ball rolls across a lawn, a board rises and hides it, the board drops and the ball rolls on.', 'Real video', False),
-            ('dec_synp_orig', 'V-JEPA 2’s predicted future, decoded to pixels: the board stays up and no ball comes out.', 'V-JEPA 2', True)])
-        + f'<div class="fig">{KEY(("ball", "Reappear"), ("empty", "Empty"))}{asym}</div>'
-        '<p class="big">88.0%</p><p class="note">of Reappear predictions are closest to a future in which the object disappears.</p>'
-        + dt('The first picture is a drawing of the result, not data. The thick line marks the nearer future.',
-             'The two clips: a ToBeSyn-P sample. Both show the context first. Then the left one shows what happened, the right one V-JEPA 2’s predicted tokens decoded to pixels.',
-             'Bars: pairwise accuracy, averaged over ToBeSyn-P, ToBeSyn-R and ToBeReal. Chance is 50%.',
-             '88.0%: each prediction picks the closest of several futures (the true continuation, disappearance, other motions such as flying upward). '
-             'Averaged over the four models.')
+        + dt('Candidates: the true continuation, disappearance, and alternative motions such as flying upward.',
+             'The selection rates are averaged over V-JEPA 2, V-JEPA 2.1, DINO-Foresight and Cosmos-4B.',
+             'The loop above: its drawings show the result, they are not data. The thick line marks the nearer future.',
+             'Its bars: pairwise accuracy, averaged over ToBeSyn-P, ToBeSyn-R and ToBeReal. Chance is 50%.',
+             more='<div class="dt-x"><h4>Which future does a prediction pick?</h4>'
+                  '<p>Pairwise accuracy alone cannot tell a preference for disappearance from an error in the object’s motion. '
+                  'So we give each prediction several candidate futures and retrieve the closest one.</p>'
+                  f'<div class="fig dfig">{retrieved()}{retrieved(True)}</div>'
+                  '<p class="dres"><b>88.0%</b> of the selections are disappearance. We call this tendency to favor futures without the occluded object <b>absence bias</b>.</p></div>')
+        + '<p class="ask">Why do they favor it even in <span><i class="sw ball"></i>Reappear</span>?</p>'
+        '<p class="note">We look for the answer in the Reappear scenario.</p>'
         + '</article>'
         # between 1 and 2: the model we open up
         '<article class="card mid"><p class="k">Before the why</p><h3>We open one model: V-JEPA 2.</h3>'
@@ -1274,11 +1348,6 @@ def poster():
         + pair()
         + f'<div class="fig">{stage(98.0, 97.1, 100.0, 71.6, "ball", "after post-training with impossible futures")}</div>'
         f'{big("36.8%", "71.6%")}<p class="note">Reappear accuracy on real video.</p>'
-        + decoded('quad', 'One real clip, with each prediction decoded to pixels', [
-            ('dec_real_real', 'Real video: a ball rolls behind a basket and comes out on the other side.', 'Real video', False),
-            ('dec_real_orig', 'The original predictor’s future, decoded to pixels: no ball comes out.', 'Original predictor', True),
-            ('dec_real_arp', 'ARP’s future, decoded to pixels: no ball comes out.', 'ARP', True),
-            ('dec_real_lsm', 'The future of ARP post-trained with impossible futures, decoded to pixels: a blurred ball comes out on the other side.', 'ARP + impossible futures', True)])
         + dt('ToBeSyn-Pair gives each context clip a possible and an impossible future: about 22K synthetic videos, 2.8% of the natural set.',
              'A surprise-margin loss pushes the prediction away from the impossible future.',
              'Post-training on possible futures alone reaches 53.7%.')
@@ -1287,6 +1356,15 @@ def poster():
         + dt('Averaged over the four parts of ToBeBench, IntPhys and IntPhys 2.',
              'All three bars share the frozen V-JEPA 2-h encoder. Both stages update only the predictor.',
              'Cosmos-4B reaches 37.7%.')
+        + '</div><hr><div class="stage"><h4>Qualitative example: the predictions, decoded to pixels</h4>'
+        + decoded('quad r43', 'One ToBeSyn-R sample', [
+            ('dec_synr_real', 'Real video: a scooter drives across a lawn, a board rises and hides it, the board drops and the scooter drives on.', 'Real video', False),
+            ('dec_synr_orig', 'The original predictor’s future, decoded to pixels: the board stays up and no scooter comes out.', 'Original predictor', True),
+            ('dec_synr_arp', 'ARP’s future, decoded to pixels: the board drops and no scooter is behind it.', 'ARP', True),
+            ('dec_synr_lsm', 'The future of ARP post-trained with impossible futures, decoded to pixels: the board drops and a blurred scooter drives on.', 'ARP + impossible futures', True)],
+            '<b>For visualization only.</b> All three predict latent tokens, not pixels. We decode the tokens to pixels ourselves, so the frames are noisy.')
+        + dt('Each clip shows 16 context frames, then 16 future frames: the real ones at the top left, decoded predictions in the other three.',
+             'Accuracy is measured on the predicted tokens, not on these decoded frames.')
         + '</div></article>'
         '</div></section>'
         f'<section class="more" aria-label="Abstract"><details><summary>Read the abstract</summary>{abstract()}</details></section></div>'
