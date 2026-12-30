@@ -11,6 +11,9 @@ After editing either, rebuild from the repo root:
 
     python3 drafts/build_drafts.py drafts/hero.html drafts index.html
 
-The clips in `videos/` are cut from the side-by-side samples in `materials/` (which is not in the repository).
-Each sample gives three files: `*_ctx.mp4` (context), `*_pos.mp4` (possible future) and `*_imp.mp4` (impossible future), each with a `.jpg` poster.
-To swap in a better clip, replace those files and keep the names.
+The clips in `videos/` are cut from the downloaded samples in `real_data/` (which is not in the repository) by `drafts/make_clips.sh`.
+Each clip is an `.mp4` with a `.jpg` poster of the same name. A sample with two futures gives three clips:
+`*_ctx` (context), `*_pos` (possible future) and `*_imp` (impossible future).
+To swap in another sample, change the file names in `drafts/make_clips.sh` and run it from the repo root:
+
+    zsh drafts/make_clips.sh
