@@ -172,15 +172,6 @@ h1,h2,h3,p{margin:0}
 
 <!-- Shared by the video and the thought bubble -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
-  <!-- On the wall, between the two thoughts: a short shelf and Yorick -->
-  <g id="room" transform="translate(44 16)" fill="#fff" stroke="#15223B" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
-    <g transform="translate(532 210)" stroke-width="4.35">
-      <path d="M-17 0L-19 -15C-31 -22 -34 -36 -31 -47C-27 -64 -14 -71 1 -71C18 -71 31 -61 32 -44C33 -32 28 -23 19 -16L17 0Q0 3 -17 0Z"/>
-      <g fill="#15223B" stroke="none"><ellipse cx="-13" cy="-33" rx="8.5" ry="9"/><ellipse cx="13" cy="-33" rx="8.5" ry="9"/><path d="M0 -25L-5 -15L5 -15Z"/></g>
-      <path d="M-14 -8H14M-9 -12V-2M-3 -12V-1M3 -12V-1M9 -12V-2" fill="none" stroke-width="2"/>
-    </g>
-    <path d="M492 212H572" fill="none"/>
-  </g>
   <clipPath id="c-ball"><circle r="44"/></clipPath>
   <clipPath id="c-bub"><rect x="720" y="98" width="272" height="138" rx="14"/></clipPath>
   <clipPath id="c-kid"><rect x="198" y="98" width="272" height="138" rx="14"/></clipPath>
@@ -253,11 +244,11 @@ function at(t){
 
 /* One ink line for the ball to roll along, and the screen. The thought bubble holds a second, cropped copy. */
 class Scene{
-  constructor(parent,attrs,wall){
+  constructor(parent,attrs){
     const s=this.svg=S('svg',{'aria-hidden':'true',...attrs},parent),pts=[];
     for(let x=-60;x<FOOT;x+=10)pts.push(`${x} ${surf(x).toFixed(1)}`);
     const top=`M${pts.join(' L')} L${FOOT} ${FLOOR} H1300`;
-    S('path',{d:top+' V700 H-60Z',fill:'#D5E2F8'},s);if(wall)S('use',{href:'#room'},s);
+    S('path',{d:top+' V700 H-60Z',fill:'#D5E2F8'},s);
     S('path',{d:top,...line},s);
     this.objs=S('g',{},s);
     S('rect',{x:BOX-BW/2,y:SLOT-BH,width:BW,height:BH,rx:6,fill:INK},s);
@@ -348,10 +339,10 @@ function buildTitle(){
 }
 
 /* ---------- Build ---------- */
-const stage=$('#stage'),sc=new Scene($('#film'),{class:'scene'},true),ball=addBall(sc);
+const stage=$('#stage'),sc=new Scene($('#film'),{class:'scene'}),ball=addBall(sc);
 const cast=S('svg',{class:'cast','aria-hidden':'true'},stage),kids=S('g',{},cast),kid=addKid(kids),crew=S('g',{},cast),bot=addBot(crew);
 /* What the baby expects next: the ball rolls out from behind the screen. It is right.
-   The two thoughts hang at the same height, either side of Yorick: to be, and not to be. */
+   The two thoughts hang at the same height: to be, and not to be. */
 const KX=245,KY=412,hope=addThought(kids,184,84,[[226,268,11],[234,300,9],[239,329,7.5],[242,355,6],[244,378,5],[245,398,4]],'c-kid','190,90','#1F8A4C','M-10 0L-3 8L10 -7',false,'To be',334,122);
 /* What the robot expects next: the screen, the floor past it, and no ball. It is wrong. */
 const AX=1036,AY=300,doubt=addThought(crew,706,84,[[1016,268,11],[1033,290,7]],'c-bub','1000,90','#C81E36','M-8 -8L8 8M8 -8L-8 8',true,'not to be?',872,198);
